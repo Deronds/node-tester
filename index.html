@@ -1,0 +1,3522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NODE VPN — Telegram Mini App</title>
+  <!-- Official Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS, SAFE AREA VARIABLES & DUAL THEME SYSTEM
+       Default: NODE Оранжевый (Утка)   |   Alt: NODE Синий (Кобальт)
+       ========================================================================== */
+    :root {
+      --tg-top-offset: 0px;
+      --tg-bottom-offset: 0px;
+
+      --bg-stage: #040507;
+      --bg-app: #07080B;
+      --bg-card: #0F1117;
+      --bg-inner: #151821;
+      --bg-input: #181C26;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #F8FAFC;
+      --text-secondary: #8B92A3;
+      --text-muted: #5F6678;
+
+      /* Theme 1: NODE Оранжевый (Утка) */
+      --accent: #FF7A00;
+      --accent-2: #FF9500;
+      --accent-dark: #E86A00;
+      --accent-soft: #FFD07A;
+      --accent-rgb: 255, 122, 0;
+      --accent-2-rgb: 255, 149, 0;
+      --accent-border: rgba(255, 122, 0, 0.72);
+      --accent-glow: rgba(255, 122, 0, 0.36);
+      --hero-grad: radial-gradient(circle at 92% 94%, rgba(255, 122, 0, 0.52) 0%, rgba(255, 149, 0, 0.20) 42%, rgba(15, 17, 23, 0) 76%);
+      --cta-bg: linear-gradient(135deg, #FF9500 0%, #FF7A00 100%);
+      --cta-text: #090A0E;
+      --cta-shadow: 0 10px 28px -6px rgba(255, 122, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.40);
+      --bar-grad: linear-gradient(90deg, #FF9500 0%, #FF7A00 100%);
+      --pill-bg: rgba(255, 122, 0, 0.14);
+      --pill-border: rgba(255, 122, 0, 0.38);
+      --pill-text: #FFC970;
+      --ring-a: #FF9500;
+      --ring-b: #FF7A00;
+      --topo-stroke: rgba(255, 122, 0, 0.06);
+      --user-bubble: linear-gradient(135deg, #FF9500 0%, #E06800 100%);
+      --user-text: #090A0E;
+      --send-bg: #FF7A00;
+      --send-text: #090A0E;
+    }
+
+    [data-theme="cobalt"] {
+      --accent: #2563EB;
+      --accent-2: #3B82F6;
+      --accent-dark: #1D4ED8;
+      --accent-soft: #93C5FD;
+      --accent-rgb: 37, 99, 235;
+      --accent-2-rgb: 59, 130, 246;
+      --accent-border: rgba(59, 130, 246, 0.72);
+      --accent-glow: rgba(37, 99, 235, 0.42);
+      --hero-grad: radial-gradient(circle at 92% 94%, rgba(37, 99, 235, 0.58) 0%, rgba(59, 130, 246, 0.24) 44%, rgba(15, 17, 23, 0) 76%);
+      --cta-bg: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+      --cta-text: #FFFFFF;
+      --cta-shadow: 0 10px 28px -6px rgba(37, 99, 235, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      --bar-grad: linear-gradient(90deg, #3B82F6 0%, #2563EB 100%);
+      --pill-bg: rgba(37, 99, 235, 0.16);
+      --pill-border: rgba(59, 130, 246, 0.40);
+      --pill-text: #93C5FD;
+      --ring-a: #3B82F6;
+      --ring-b: #2563EB;
+      --topo-stroke: rgba(59, 130, 246, 0.065);
+      --user-bubble: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+      --user-text: #FFFFFF;
+      --send-bg: #2563EB;
+      --send-text: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      padding: 0;
+      margin: 0;
+      outline: none;
+    }
+    button { cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* ==========================================================================
+       3. VIEWPORT STAGE (BROWSER PREVIEW FRAME vs REAL TELEGRAM FULLSCREEN)
+       ========================================================================== */
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.10) 0%, transparent 50%),
+        var(--bg-stage);
+    }
+
+    .top-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(15, 17, 23, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      flex-shrink: 0;
+      z-index: 120;
+      max-width: 100%;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 11px;
+      font-weight: 600;
+      color: #F8FAFC;
+      white-space: nowrap;
+      transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.13); }
+    .ctrl-btn:active { transform: scale(0.96); }
+    .ctrl-btn.active-pill {
+      background: var(--pill-bg);
+      border-color: var(--pill-border);
+      color: var(--pill-text);
+    }
+
+    .ctrl-theme-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .phone-bezel {
+      width: 390px;
+      height: 844px;
+      max-height: calc(100dvh - 64px);
+      border-radius: 44px;
+      padding: 7px;
+      background: linear-gradient(145deg, #2A2E3A 0%, #11131A 48%, #1E222D 100%);
+      box-shadow:
+        0 40px 96px -20px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.10),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-shrink: 0;
+      transition: all 0.22s ease;
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      background: var(--bg-app);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Real Telegram Fullscreen Mode: strip preview bar & decorative phone chrome completely */
+    body.tg-mode .top-control-bar,
+    body.tg-mode .sim-tg-overlay,
+    body.tg-mode .sim-home-indicator {
+      display: none !important;
+    }
+    body.tg-mode .stage {
+      padding: 0;
+      gap: 0;
+      justify-content: flex-start;
+      background: var(--bg-app);
+    }
+    body.tg-mode .phone-bezel {
+      width: 100%;
+      flex: 1 1 0%;
+      height: 100%;
+      max-height: none;
+      border-radius: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    body.tg-mode .phone-screen {
+      border-radius: 0;
+    }
+
+    @media (max-width: 520px) {
+      .stage { padding: 0; gap: 0; justify-content: flex-start; background: var(--bg-app); }
+      .top-control-bar { width: 100%; border-radius: 0; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 8px; }
+      .phone-bezel { width: 100vw; flex: 1 1 0%; height: auto; max-height: none; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+      .phone-screen { border-radius: 0; }
+    }
+
+    /* ==========================================================================
+       4. SIMULATED TELEGRAM FULLSCREEN OVERLAY (FOR BROWSER PREVIEW TESTING)
+       Floats over top of screen exactly like native iOS Telegram Fullscreen pills
+       ========================================================================== */
+    .sim-tg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 105;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      background: linear-gradient(to bottom, rgba(7, 8, 11, 0.84) 0%, rgba(7, 8, 11, 0.45) 72%, transparent 100%);
+      padding-bottom: 10px;
+    }
+    body.sim-tg-fullscreen .sim-tg-overlay {
+      display: flex;
+    }
+    .sim-island {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 106px;
+      height: 28px;
+      border-radius: 999px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .sim-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 24px 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .sim-status-icons { display: flex; align-items: center; gap: 6px; }
+    .battery-pill {
+      padding: 0 5px;
+      height: 15px;
+      border-radius: 4px;
+      background: #30D158;
+      color: #051A0A;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+    }
+    .sim-tg-pills-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 4px;
+    }
+    .sim-tg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(34, 37, 46, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .sim-tg-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(34, 37, 46, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .sim-home-indicator {
+      display: none;
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      z-index: 105;
+      pointer-events: none;
+    }
+    body.sim-tg-fullscreen .sim-home-indicator {
+      display: block;
+    }
+
+    /* ==========================================================================
+       5. TOPOGRAPHY BACKGROUND
+       ========================================================================== */
+    .topo-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================================================
+       6. 3-PHASE 3D SPLASH SCREEN (ONLY "NODE" + BLUR IN/OUT + 18 RAYS)
+       ========================================================================== */
+    #splashOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      background: #07080B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      opacity: 1;
+      will-change: opacity;
+    }
+    #splashCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #splashWord {
+      position: relative;
+      z-index: 2;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 0.55em;
+      padding-left: 0.55em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      line-height: 1;
+      user-select: none;
+      will-change: opacity, filter, transform, letter-spacing;
+      opacity: 0;
+      filter: blur(22px);
+      transform: scale(1.15);
+    }
+    #splashBottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(48px + var(--tg-bottom-offset));
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      opacity: 0;
+      will-change: opacity;
+    }
+    .splash-status-text {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.58);
+    }
+    .splash-progress-track {
+      width: 124px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    #splashProgressFill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    /* ==========================================================================
+       7. MAINTENANCE LOCK SCREEN (NON-ADMINS) & ADMIN BYPASS STRIP
+       ========================================================================== */
+    #maintenanceLock {
+      position: absolute;
+      inset: 0;
+      z-index: 75;
+      background: rgba(7, 8, 11, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: calc(var(--tg-top-offset) + 24px) 24px calc(24px + var(--tg-bottom-offset));
+      gap: 14px;
+    }
+    #maintenanceLock.active { display: flex; }
+
+    .admin-maint-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 12px;
+      font-weight: 600;
+      color: #FCA5A5;
+    }
+    .admin-maint-strip.active { display: flex; }
+
+    /* ==========================================================================
+       8. SCROLLABLE SCREENS HOST (CONSISTENT SAFE AREA PADDING ON ALL 5 SCREENS)
+       ========================================================================== */
+    .screens-host {
+      position: relative;
+      flex: 1 1 0%;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      z-index: 10;
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screens-host.pre-reveal { opacity: 0; transform: scale(0.985); }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen { scrollbar-width: none; }
+    .screen.active { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+
+    .screen-inner {
+      padding: calc(var(--tg-top-offset) + 12px) 16px calc(116px + var(--tg-bottom-offset));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .screen-inner.tariffs-pad {
+      padding-bottom: calc(184px + var(--tg-bottom-offset));
+    }
+    .screen-support {
+      overflow: hidden !important;
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(var(--tg-top-offset) + 12px);
+      padding-bottom: calc(74px + var(--tg-bottom-offset));
+    }
+
+    /* ==========================================================================
+       9. SHARED UI COMPONENTS
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 22px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .inner-box {
+      background: var(--bg-inner);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 15px;
+    }
+    .input-pill {
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+    .cta-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 16px;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      box-shadow: var(--cta-shadow);
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .cta-btn:active { transform: scale(0.98); filter: brightness(0.93); }
+
+    .accent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--bar-grad);
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .page-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 4px 0 0;
+    }
+
+    /* Custom Range Slider for CUSTOM Tariff */
+    .node-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #232836;
+      outline: none;
+      cursor: pointer;
+    }
+    .node-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 10px var(--accent-glow);
+      cursor: pointer;
+    }
+    .node-range::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 10px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       10. HOME SCREEN
+       ========================================================================== */
+    .profile-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0;
+      gap: 8px;
+    }
+    .profile-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .profile-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+    .avatar-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      padding: 1.5px;
+      background: linear-gradient(135deg, var(--accent) 0%, rgba(255, 255, 255, 0.16) 100%);
+      flex-shrink: 0;
+    }
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #12151F;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.92);
+      transition: transform 0.14s ease, border-color 0.2s ease;
+    }
+    .icon-circle-btn:active { transform: scale(0.93); }
+    .icon-circle-btn.admin-crown {
+      background: var(--pill-bg);
+      border-color: var(--pill-border);
+      color: var(--pill-text);
+    }
+
+    .announce-banner {
+      padding: 11px 14px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .announce-banner.promo { background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--pill-text); }
+    .announce-banner.info { background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.35); color: #93C5FD; }
+    .announce-banner.warning { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #FCA5A5; }
+
+    .hero-top { position: relative; padding: 20px 20px 16px; overflow: hidden; }
+    .hero-glow { position: absolute; inset: 0; background: var(--hero-grad); pointer-events: none; }
+    .hero-days-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .hero-days-num { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+    .hero-days-unit { font-size: 20px; font-weight: 500; color: #959BA8; }
+    .hero-bottom-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: #0B0D12;
+      border-radius: 0 0 22px 22px;
+      overflow: hidden;
+    }
+    .hero-action-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #C8CDD8;
+    }
+    .hero-action-btn:active { background: rgba(255, 255, 255, 0.05); }
+    .hero-action-btn.mid::before,
+    .hero-action-btn.mid::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .hero-action-btn.mid::before { left: 0; }
+    .hero-action-btn.mid::after { right: 0; }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric-card { padding: 14px 15px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+
+    .link-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; }
+    .link-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #8E94A4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .icon-sq-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.88);
+      flex-shrink: 0;
+    }
+    .icon-sq-btn:active { transform: scale(0.93); }
+
+    /* ==========================================================================
+       11. TARIFFS SCREEN
+       ========================================================================== */
+    .period-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+    }
+    .period-slider {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.16);
+      transition: transform 0.28s cubic-bezier(0.34, 1.35, 0.64, 1);
+      z-index: 1;
+    }
+    .period-btn {
+      position: relative;
+      z-index: 2;
+      height: 36px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #8A90A0;
+      transition: color 0.18s ease;
+    }
+    .period-btn.active { color: #08090C; font-weight: 700; }
+
+    .tariff-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
+    .tariff-card.selected {
+      border-color: var(--accent-border);
+      box-shadow:
+        0 0 0 1px var(--accent-border),
+        0 14px 32px -14px var(--accent-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .op-badges { display: flex; align-items: center; }
+    .op-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #151821;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.5px;
+      font-weight: 900;
+      margin-left: -6px;
+    }
+    .op-dot:first-child { margin-left: 0; }
+
+    .sticky-cta-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(74px + var(--tg-bottom-offset));
+      padding: 24px 16px 10px;
+      background: linear-gradient(to top, #07080B 58%, rgba(7, 8, 11, 0.88) 80%, transparent 100%);
+      z-index: 25;
+      pointer-events: none;
+      display: none;
+    }
+    .sticky-cta-wrap.visible { display: block; }
+    .sticky-cta-wrap .cta-btn { pointer-events: auto; border-radius: 999px; }
+
+    /* ==========================================================================
+       12. FLOATING BOTTOM PILL TABBAR (RESPECTS --tg-bottom-offset)
+       ========================================================================== */
+    .tabbar-wrap {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: calc(12px + var(--tg-bottom-offset));
+      z-index: 35;
+      pointer-events: none;
+    }
+    .tabbar {
+      pointer-events: auto;
+      width: 100%;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 42px;
+      padding: 0 11px;
+      border-radius: 999px;
+      color: #7D8394;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn .tab-lbl { display: none; }
+    .tab-btn.active {
+      background: #FFFFFF;
+      color: #08090C;
+      padding: 0 14px;
+      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.16);
+    }
+    .tab-btn.active .tab-lbl { display: inline; }
+
+    /* ==========================================================================
+       13. SUPPORT CHAT
+       ========================================================================== */
+    .support-top-bar {
+      padding: 2px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+    .chat-area { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; }
+    .chat-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #8B92A3;
+      padding: 20px;
+    }
+    .chat-feed { display: none; flex-direction: column; gap: 10px; margin-top: auto; }
+    .chips-row { display: flex; align-items: center; gap: 8px; padding: 0 16px 10px; overflow-x: auto; flex-shrink: 0; }
+    .chip-btn {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .chip-btn:active { transform: scale(0.95); }
+
+    .chat-bar { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; flex-shrink: 0; }
+    .chat-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8A90A0;
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      height: 42px;
+      padding: 0 15px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      color: #FFFFFF;
+    }
+    .chat-input::placeholder { color: #666C7C; }
+
+    /* ==========================================================================
+       14. FULLSCREEN BLUR MENU, BOTTOM SHEETS & TOAST (SAFE AREA AWARE)
+       ========================================================================== */
+    .blur-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 92;
+      background: rgba(5, 6, 9, 0.72);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--tg-top-offset) + 12px) 16px calc(24px + var(--tg-bottom-offset));
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, backdrop-filter 0.22s ease;
+    }
+    .blur-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+    .blur-menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+    .blur-card {
+      width: 100%;
+      border-radius: 24px;
+      background: rgba(15, 17, 23, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.80);
+      overflow: hidden;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .blur-overlay.open .blur-card { transform: translateY(0) scale(1); }
+    .blur-row {
+      width: 100%;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+      font-weight: 500;
+      color: #FFFFFF;
+      text-align: left;
+    }
+    .blur-row:last-child { border-bottom: none; }
+    .blur-row:hover { background: rgba(255, 255, 255, 0.04); }
+    .blur-row.admin-highlight {
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-weight: 700;
+    }
+
+    .sheet-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 93;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      padding-top: calc(var(--tg-top-offset) + 12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sheet-bg.open { opacity: 1; pointer-events: auto; }
+    .sheet-box {
+      width: 100%;
+      background: #0F1117;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 26px 26px 0 0;
+      padding: 14px 18px calc(24px + var(--tg-bottom-offset));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateY(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 100%;
+    }
+    .sheet-bg.open .sheet-box { transform: translateY(0); }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); margin: 0 auto 2px; flex-shrink: 0; }
+    .sheet-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+    .toast {
+      position: absolute;
+      top: calc(var(--tg-top-offset) + 14px);
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 110;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(21, 24, 33, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #FFFFFF;
+      white-space: nowrap;
+      max-width: calc(100% - 28px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ==========================================================================
+       15. COMPREHENSIVE 8-SECTION ID-GATED ADMIN PANEL (SAFE AREA AWARE)
+       ========================================================================== */
+    #adminOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 96;
+      background: #07080B;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px);
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #adminOverlay.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .admin-header {
+      padding: calc(var(--tg-top-offset) + 12px) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(11, 13, 18, 0.96);
+      flex-shrink: 0;
+    }
+
+    .admin-nav {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: #0B0D12;
+      flex-shrink: 0;
+    }
+    .admin-tab-btn {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: #151821;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+      font-weight: 600;
+      color: #8B92A3;
+      transition: all 0.16s ease;
+    }
+    .admin-tab-btn.active {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .admin-body {
+      flex: 1 1 0%;
+      overflow-y: auto;
+      padding: 14px 16px calc(36px + var(--tg-bottom-offset));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .adm-card {
+      background: #0F1218;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .adm-title { font-size: 14px; font-weight: 700; color: #FFFFFF; }
+    .adm-label { font-size: 11.5px; font-weight: 600; color: #8B92A3; display: block; margin-bottom: 4px; }
+    .adm-input, .adm-textarea, .adm-select {
+      width: 100%;
+      background: #161A23;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: #F8FAFC;
+    }
+    .adm-input:focus, .adm-textarea:focus, .adm-select:focus {
+      border-color: var(--accent);
+    }
+    .adm-textarea { min-height: 78px; resize: vertical; line-height: 1.45; }
+    .adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .adm-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: #1C212E;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 12px;
+      font-weight: 600;
+      color: #F8FAFC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .adm-btn:active { transform: scale(0.97); }
+    .adm-btn.primary { background: var(--cta-bg); color: var(--cta-text); border: none; font-weight: 700; }
+    .adm-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #FCA5A5; }
+
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .toggle-pill {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #232836;
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.2s ease;
+    }
+    .toggle-pill.on { background: var(--accent); }
+    .toggle-pill.on::after { transform: translateX(20px); }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .kpi-box {
+      background: #141720;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .kpi-lbl { font-size: 11px; color: #8B92A3; }
+  </style>
+</head>
+
+<body>
+  <div class="stage">
+
+    <!-- BROWSER PREVIEW CONTROL BAR (Auto-hidden inside real Telegram WebApp) -->
+    <div class="top-control-bar" id="browserControlBar">
+      <button type="button" class="ctrl-btn" onclick="replaySplash()">▶ Повторить вход</button>
+      <button type="button" class="ctrl-btn" onclick="toggleTheme()">
+        <span class="ctrl-theme-dot"></span>
+        <span id="topThemeLabel">🎨 Тема</span>
+      </button>
+      <button type="button" class="ctrl-btn active-pill" id="roleToggleBtn" onclick="togglePreviewRole()">
+        👤 Админ (7144530013)
+      </button>
+      <button type="button" class="ctrl-btn active-pill" id="simTgBtn" onclick="toggleSimTgFullscreen()">
+        📱 Тест TG Fullscreen
+      </button>
+    </div>
+
+    <!-- PHONE FRAME (Stripped cleanly inside real Telegram) -->
+    <div class="phone-bezel">
+      <div class="phone-screen">
+
+        <!-- Subtle Wavy Topographic Background (Full-Bleed Edge-to-Edge) -->
+        <svg class="topo-bg" viewBox="0 0 390 844" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g style="stroke: var(--topo-stroke);" stroke-width="1.15">
+            <path d="M-30 110 C 70 84, 150 144, 255 112 C 330 90, 375 108, 430 94"/>
+            <path d="M-30 210 C 80 182, 175 240, 285 202 C 350 180, 390 194, 430 184"/>
+            <path d="M-30 318 C 55 344, 155 278, 265 316 C 340 340, 390 312, 430 300"/>
+            <path d="M-30 434 C 75 402, 165 470, 275 432 C 348 406, 390 430, 430 416"/>
+            <path d="M-30 546 C 90 580, 175 512, 290 552 C 362 576, 400 542, 430 528"/>
+            <path d="M-30 652 C 65 622, 160 690, 272 652 C 345 628, 390 646, 430 632"/>
+            <path d="M-30 756 C 85 788, 185 722, 295 764 C 364 790, 400 758, 430 746"/>
+          </g>
+        </svg>
+
+        <!-- Simulated iOS Status Bar + Telegram Fullscreen Floating Header Pills (Browser Preview Only) -->
+        <div class="sim-tg-overlay" aria-hidden="true">
+          <div class="sim-island"></div>
+          <div class="sim-status-bar">
+            <span class="tabular">00:25</span>
+            <div class="sim-status-icons">
+              <svg width="16" height="12" viewBox="0 0 18 14" fill="currentColor">
+                <rect x="1" y="9" width="2.6" height="4" rx="1"/>
+                <rect x="5.2" y="6.5" width="2.6" height="6.5" rx="1"/>
+                <rect x="9.4" y="4" width="2.6" height="9" rx="1"/>
+                <rect x="13.6" y="1.5" width="2.6" height="11.5" rx="1" opacity="0.35"/>
+              </svg>
+              <svg width="15" height="12" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <path d="M2.5 7.5C7.8 2.8 16.2 2.8 21.5 7.5"/>
+                <path d="M6.2 11.5C9.5 8.5 14.5 8.5 17.8 11.5"/>
+                <circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/>
+              </svg>
+              <span class="battery-pill tabular">92</span>
+            </div>
+          </div>
+          <div class="sim-tg-pills-row">
+            <div class="sim-tg-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+              <span>Close</span>
+            </div>
+            <div class="sim-tg-right">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="sim-home-indicator" aria-hidden="true"></div>
+
+        <!-- Floating Toast Notification (Safe-Area Aware) -->
+        <div id="toast" class="toast">
+          <span style="width:16px;height:16px;border-radius:50%;background:rgba(48,209,88,0.2);color:#30D158;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span id="toastText">Готово</span>
+        </div>
+
+        <!-- =================================================================
+             3-PHASE 3D SPLASH SCREEN (ONLY "NODE" + BLUR IN/OUT)
+             ================================================================= -->
+        <div id="splashOverlay">
+          <canvas id="splashCanvas"></canvas>
+          <div id="splashWord">NODE</div>
+          <div id="splashBottom">
+            <span id="splashStatusText" class="splash-status-text">Проверяем подписку</span>
+            <div class="splash-progress-track">
+              <div id="splashProgressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================================
+             MAINTENANCE LOCK SCREEN (Shown to non-admins when Maintenance = ON)
+             ================================================================= -->
+        <div id="maintenanceLock">
+          <div style="width:60px;height:60px;border-radius:20px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);display:flex;align-items:center;justify-content:center;font-size:28px;">🛠️</div>
+          <h2 style="margin:0;font-size:21px;font-weight:800;">Технические работы</h2>
+          <p id="maintenanceLockMsg" style="margin:0;font-size:13.5px;line-height:1.55;color:#9AA0B0;max-width:300px;"></p>
+          <span class="accent-pill" id="maintenanceSupportPill">@nodevpn_support</span>
+        </div>
+
+        <!-- =================================================================
+             5 SCROLLABLE USER SCREENS
+             ================================================================= -->
+        <div id="screensHost" class="screens-host pre-reveal">
+
+          <!-- 1. ГЛАВНАЯ -->
+          <section id="screen-home" class="screen active">
+            <div class="screen-inner">
+
+              <!-- Admin Maintenance Bypass Strip (Inside Safe Area) -->
+              <div id="adminMaintStrip" class="admin-maint-strip">
+                <span>⚠️ Режим техработ активен (Админ)</span>
+                <button type="button" onclick="openAdminPanel()" style="text-decoration:underline;font-weight:700;">Управлять</button>
+              </div>
+
+              <!-- Profile Header -->
+              <div class="profile-row">
+                <div class="profile-left">
+                  <div class="avatar-ring">
+                    <div class="avatar-inner" id="homeAvatarBox">
+                      <!-- Minimal Duck in Bucket Hat -->
+                      <svg width="26" height="26" viewBox="0 0 64 64" fill="none">
+                        <path d="M16 36C16 25.5 23 19 32 19C41 19 48 25.5 48 36C48 45.5 41.2 52 32 52C22.8 52 16 45.5 16 36Z" fill="#FACC15"/>
+                        <path d="M10.5 26.5C15 21.5 23 19.5 32 19.5C41 19.5 49 21.5 53.5 26.5C54.4 27.5 53.4 29.4 51.6 28.9C45.5 27.1 39 26.1 32 26.1C25 26.1 18.5 27.1 12.4 28.9C10.6 29.4 9.6 27.5 10.5 26.5Z" fill="#1E3A8A"/>
+                        <path d="M18 22.8L20.8 12.5C21.6 9.6 25.8 8.2 32 8.2C38.2 8.2 42.4 9.6 43.2 12.5L46 22.8Z" fill="#1D4ED8"/>
+                        <path d="M28.5 17V11.6L35.5 17V11.6" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="25" cy="35.5" r="2.5" fill="#0B0E17"/>
+                        <circle cx="39" cy="35.5" r="2.5" fill="#0B0E17"/>
+                        <path d="M25.5 40.5C27.4 39.1 29.6 38.6 32 38.6C34.4 38.6 36.6 39.1 38.5 40.5C40.1 41.7 39.7 43.8 37.8 44.6C36 45.4 34.1 46.2 32 46.2C29.9 46.2 28 45.4 26.2 44.6C24.3 43.8 23.9 41.7 25.5 40.5Z" fill="#FF7A00"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div style="min-width:0;">
+                    <div id="homeGreeting" style="font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Привет, deron</div>
+                    <div id="homeUsername" style="font-size:12px;color:#8B92A3;font-weight:500;margin-top:1px;">@d3ron</div>
+                  </div>
+                </div>
+
+                <div class="profile-right">
+                  <!-- Theme Toggle Dot Button -->
+                  <button type="button" class="icon-circle-btn" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему">
+                    <span style="width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);"></span>
+                  </button>
+                  <!-- ID-Gated Admin Crown Button -->
+                  <button type="button" id="homeAdminBtn" class="icon-circle-btn admin-crown" onclick="openAdminPanel()" title="Админ-панель" style="display:none;">
+                    <span style="font-size:15px;">👑</span>
+                  </button>
+                  <!-- Blur Menu Button (=) -->
+                  <button type="button" class="icon-circle-btn" onclick="openBlurMenu()" aria-label="Меню">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                      <line x1="5" y1="9.5" x2="19" y2="9.5"/>
+                      <line x1="8" y1="14.5" x2="19" y2="14.5"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Optional Announcement Banner (Controlled from Admin) -->
+              <div id="homeBannerWrap" style="display:none;"></div>
+
+              <!-- Hero Subscription Card -->
+              <div class="card" style="overflow:hidden;">
+                <div class="hero-top">
+                  <div class="hero-glow"></div>
+                  <div class="hero-days-row">
+                    <span id="homeDaysNum" class="hero-days-num tabular">30</span>
+                    <span id="homeDaysUnit" class="hero-days-unit">дней</span>
+                  </div>
+                  <div class="hero-bottom-row">
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                      <span id="homeUntil" style="font-size:12.5px;color:#A2A8B6;font-weight:500;">Активна до 4 января 2027</span>
+                      <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+                        <span style="color:#8B92A3;font-weight:500;">Баланс</span>
+                        <span id="homeBalance" class="tabular" style="font-weight:700;color:#FFFFFF;">7 020 ₽</span>
+                      </div>
+                    </div>
+                    <div class="hero-badge">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 15.5C6 12.5 9.5 11.5 12 11.5C14.5 11.5 18 12.5 21 15.5" stroke="#FF7A00" stroke-width="2.1" stroke-linecap="round"/>
+                        <path d="M6.5 13L8 7.5C8.4 6 10 5.5 12 5.5C14 5.5 15.6 6 16 7.5L17.5 13" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10.4 10.6V8.2L13.6 10.6V8.2" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span id="homeStatusBadge">БЕЗЛИМ</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="hero-actions">
+                  <button type="button" class="hero-action-btn" onclick="openSheet('topupSheet')">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Пополнить</span>
+                  </button>
+                  <button type="button" class="hero-action-btn mid" onclick="openHistorySheet()">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 13.5"/></svg>
+                    <span>История</span>
+                  </button>
+                  <button type="button" class="hero-action-btn" onclick="switchTab('tariffs')">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><line x1="2.5" y1="10" x2="21.5" y2="10"/></svg>
+                    <span>Тарифы</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2-Column Stat Cards -->
+              <div class="metrics-grid">
+                <div class="card metric-card">
+                  <span style="font-size:12px;color:#8B92A3;font-weight:500;">Трафик</span>
+                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">∞ Безлимит</div>
+                  <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+                </div>
+                <button type="button" class="card metric-card" onclick="switchTab('devices')">
+                  <span style="font-size:12px;color:#8B92A3;font-weight:500;">Устройства</span>
+                  <div id="homeDevMetric" class="tabular" style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">2 из 4</div>
+                  <div class="progress-track"><div id="homeDevProgress" class="progress-fill" style="width:50%;"></div></div>
+                </button>
+              </div>
+
+              <!-- Server Status Row -->
+              <button type="button" class="card" onclick="openNodesSheet()" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+                <div style="display:flex;align-items:center;gap:9px;">
+                  <span id="homeNodesDot" style="width:8px;height:8px;border-radius:50%;background:#30D158;box-shadow:0 0 8px #30D158;"></span>
+                  <span style="font-size:13px;font-weight:600;">Статус серверов</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#8B92A3;">
+                  <span id="homeNodesCount" class="tabular">4 из 4 онлайн</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </button>
+
+              <!-- Connection Link Card -->
+              <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-size:15px;font-weight:700;">Ссылка для подключения</span>
+                  <span style="font-size:11px;font-weight:700;color:#7D8394;letter-spacing:0.05em;">VLESS</span>
+                </div>
+                <div class="input-pill link-box">
+                  <span id="homeSubLink" class="link-text">https://sub.nodevpn.site/u7144530013_k9x</span>
+                  <button type="button" class="icon-sq-btn" onclick="copySubLink()" aria-label="Копировать">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="cta-btn" onclick="openAppsSheet()">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <span>Подключить</span>
+                </button>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- 2. ТАРИФЫ -->
+          <section id="screen-tariffs" class="screen">
+            <div class="screen-inner tariffs-pad">
+              <div>
+                <h1 class="page-title">Тарифы</h1>
+                <p id="tariffsSub" class="page-sub">Сейчас БЕЗЛИМ, до 4 января 2027</p>
+              </div>
+
+              <!-- Sliding White Pill Period Selector -->
+              <div class="period-track">
+                <div id="periodSlider" class="period-slider"></div>
+                <button type="button" class="period-btn active" data-period="1" onclick="selectPeriod(1)">1 мес</button>
+                <button type="button" class="period-btn" data-period="3" onclick="selectPeriod(3)">3 мес</button>
+                <button type="button" class="period-btn" data-period="6" onclick="selectPeriod(6)">6 мес</button>
+              </div>
+
+              <!-- Promocode Input Box -->
+              <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <input id="promoInput" class="adm-input" style="flex:1;height:38px;text-transform:uppercase;" placeholder="Есть промокод? (напр. NODE15)" />
+                  <button type="button" class="adm-btn primary" style="height:38px;padding:0 14px;" onclick="applyPromocode()">Применить</button>
+                </div>
+                <div id="promoStatusRow" style="display:none;font-size:12px;font-weight:600;align-items:center;justify-content:space-between;"></div>
+              </div>
+
+              <!-- Dynamic Tariff Cards -->
+              <div id="tariffCards" style="display:flex;flex-direction:column;gap:12px;"></div>
+            </div>
+          </section>
+
+          <!-- 3. УСТРОЙСТВА -->
+          <section id="screen-devices" class="screen">
+            <div class="screen-inner">
+              <div>
+                <h1 class="page-title">Устройства</h1>
+                <p id="devicesSub" class="page-sub tabular">2 из 4 подключено</p>
+              </div>
+
+              <div id="devicesSlotsBar" style="display:grid;gap:7px;"></div>
+              <div id="devicesList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+                <button type="button" id="buyExtraDevBtn" onclick="buyExtraDeviceQuick()" style="width:100%;height:48px;border-radius:16px;background:var(--pill-bg);border:1px solid var(--pill-border);color:var(--pill-text);font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  + Докупить устройство (+59 ₽)
+                </button>
+                <button type="button" onclick="openSheet('resetSheet')" style="width:100%;height:48px;border-radius:16px;background:var(--bg-card);border:1px solid var(--border-hairline);color:rgba(255,255,255,0.92);font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  Сбросить все устройства
+                </button>
+              </div>
+
+              <div style="display:flex;align-items:flex-start;gap:9px;padding:2px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666C7C" stroke-width="1.9" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span style="font-size:12.5px;line-height:1.5;color:#727888;">
+                  Новое устройство появится здесь автоматически, как только вы добавите ссылку подписки в приложение.
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. ПРИГЛАСИТЬ -->
+          <section id="screen-referrals" class="screen">
+            <div class="screen-inner">
+              <h1 class="page-title">Пригласить</h1>
+
+              <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:16px;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="font-size:14.5px;"><strong>Бонусы</strong> <span style="color:#8B92A3;">за друзей</span></div>
+                    <div style="display:flex;align-items:baseline;gap:6px;margin-top:8px;">
+                      <span class="tabular" style="font-size:40px;font-weight:800;line-height:1;">150</span>
+                      <span style="font-size:20px;font-weight:600;color:#6F7585;">₽</span>
+                    </div>
+                    <div style="margin-top:10px;">
+                      <span id="refRewardPill" class="accent-pill">+50 ₽ за каждого друга</span>
+                    </div>
+                  </div>
+                  <svg width="74" height="74" viewBox="0 0 88 88" style="transform:rotate(-90deg);flex-shrink:0;">
+                    <defs>
+                      <linearGradient id="refGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:var(--ring-a);"/>
+                        <stop offset="100%" style="stop-color:var(--ring-b);"/>
+                      </linearGradient>
+                    </defs>
+                    <circle cx="44" cy="44" r="34" stroke="rgba(255,255,255,0.06)" stroke-width="11" fill="none"/>
+                    <circle cx="44" cy="44" r="34" stroke="url(#refGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="160 214" fill="none"/>
+                  </svg>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div class="inner-box" style="padding:13px;">
+                    <div style="font-size:12px;color:#8B92A3;">Подтверждены</div>
+                    <div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">3</div>
+                  </div>
+                  <div class="inner-box" style="padding:13px;">
+                    <div style="font-size:12px;color:#8B92A3;">Ожидают</div>
+                    <div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">1</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+                <span style="font-size:15px;font-weight:700;">Ваша ссылка</span>
+                <div class="input-pill link-box">
+                  <span id="refLinkText" class="link-text">https://t.me/NodeVPN_bot?start=ref_7144530013</span>
+                  <button type="button" class="icon-sq-btn" onclick="copyText(document.getElementById('refLinkText').textContent, 'Реферальная ссылка скопирована')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="cta-btn" onclick="shareReferralLink()">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  <span>Поделиться</span>
+                </button>
+              </div>
+
+              <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-size:15px;font-weight:700;">Приглашённые друзья</span>
+                  <span class="tabular" style="font-size:12px;color:#8B92A3;">3 активных</span>
+                </div>
+                <div class="inner-box" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;">
+                  <div><div style="font-size:13px;font-weight:600;">@maksim_k</div><div style="font-size:11px;color:#8B92A3;">Оплатил 3 мес</div></div>
+                  <span class="tabular" style="font-size:12.5px;font-weight:700;color:#30D158;">+50 ₽</span>
+                </div>
+                <div class="inner-box" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;">
+                  <div><div style="font-size:13px;font-weight:600;">@artem_v</div><div style="font-size:11px;color:#8B92A3;">Оплатил 1 мес</div></div>
+                  <span class="tabular" style="font-size:12.5px;font-weight:700;color:#30D158;">+50 ₽</span>
+                </div>
+                <div class="inner-box" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;">
+                  <div><div style="font-size:13px;font-weight:600;">@danila_dev</div><div style="font-size:11px;color:#8B92A3;">Оплатил 6 мес</div></div>
+                  <span class="tabular" style="font-size:12.5px;font-weight:700;color:#30D158;">+50 ₽</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. ПОДДЕРЖКА -->
+          <section id="screen-support" class="screen screen-support">
+            <div class="support-top-bar">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:36px;height:36px;border-radius:50%;background:#151821;border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:16px;">🎧</div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;">
+                    <span id="supHandleTitle">@nodevpn_support</span>
+                    <span id="supStatusDot" style="width:8px;height:8px;border-radius:50%;background:#30D158;"></span>
+                  </div>
+                  <div id="supMetaText" style="font-size:11.5px;color:#8B92A3;">Онлайн · Ответ ~5 мин</div>
+                </div>
+              </div>
+              <button type="button" class="adm-btn" style="height:30px;font-size:11px;" onclick="clearChat()">Очистить</button>
+            </div>
+
+            <div id="chatArea" class="chat-area no-scrollbar">
+              <div id="chatEmpty" class="chat-empty">
+                <div id="supWelcomeText">Опишите, что случилось — мы поможем. Можно приложить скриншот или выбрать частый вопрос ниже.</div>
+              </div>
+              <div id="chatFeed" class="chat-feed"></div>
+            </div>
+
+            <!-- Dynamic FAQ Chips from Admin -->
+            <div id="faqChipsRow" class="chips-row no-scrollbar"></div>
+
+            <form class="chat-bar" onsubmit="submitChat(event)">
+              <button type="button" class="chat-circle" onclick="sendChat('📎 Прикреплён скриншот_ошибки.png')" aria-label="Прикрепить">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <input id="chatInput" class="chat-input" type="text" placeholder="Сообщение или вопрос..." autocomplete="off" oninput="syncSendBtn()" />
+              <button id="chatSendBtn" type="submit" class="chat-circle" aria-label="Отправить">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
+            </form>
+          </section>
+
+        </div>
+
+        <!-- STICKY PAY CTA ON TARIFFS -->
+        <div id="stickyTariffBar" class="sticky-cta-wrap">
+          <button id="stickyTariffBtn" type="button" class="cta-btn tabular" onclick="paySelectedTariff()">
+            Оплатить 101 ₽
+          </button>
+        </div>
+
+        <!-- FLOATING PILL BOTTOM NAVIGATION BAR -->
+        <nav class="tabbar-wrap">
+          <div class="tabbar">
+            <button type="button" class="tab-btn active" data-tab="home" onclick="switchTab('home')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></svg>
+              <span class="tab-lbl">Главная</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="tariffs" onclick="switchTab('tariffs')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><line x1="2.5" y1="10" x2="21.5" y2="10"/></svg>
+              <span class="tab-lbl">Тарифы</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="devices" onclick="switchTab('devices')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="13.5" height="10" rx="2"/><line x1="6.5" y1="18.5" x2="12" y2="18.5"/><line x1="9.25" y1="14.5" x2="9.25" y2="18.5"/><rect x="15.5" y="10.5" width="6" height="9.5" rx="1.4"/></svg>
+              <span class="tab-lbl">Устройства</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="referrals" onclick="switchTab('referrals')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+              <span class="tab-lbl">Пригласить</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="support" onclick="switchTab('support')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6.5" rx="2"/><rect x="17.5" y="13" width="4" height="6.5" rx="2"/></svg>
+              <span class="tab-lbl">Поддержка</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- =================================================================
+             GLASSMORPHIC FULLSCREEN BLUR MENU (= Button, Safe-Area Aware)
+             ================================================================= -->
+        <div id="blurMenu" class="blur-overlay" onclick="if(event.target.id==='blurMenu') closeBlurMenu();">
+          <div class="blur-menu-header">
+            <strong id="menuBrandTitle" style="font-size:18px;font-weight:800;">Меню NODE VPN</strong>
+            <button type="button" class="icon-circle-btn" onclick="closeBlurMenu()" aria-label="Закрыть меню">✕</button>
+          </div>
+          <div class="blur-card">
+            <button type="button" id="menuAdminRow" class="blur-row admin-highlight" onclick="closeBlurMenu(); openAdminPanel();" style="display:none;">
+              <span>👑 Админ-панель</span>
+              <span class="accent-pill" style="background:rgba(0,0,0,0.3);border:none;">Доступ открыт</span>
+            </button>
+            <button type="button" class="blur-row" onclick="toggleTheme()">
+              <span>🎨 Сменить тему</span>
+              <span id="menuThemeBadge" class="accent-pill">Оранжевый</span>
+            </button>
+            <button type="button" class="blur-row" onclick="closeBlurMenu(); openAppsSheet();">
+              <span>📱 Приложения</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7D8394" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" class="blur-row" onclick="closeBlurMenu(); openLegal('privacy');">
+              <span>📄 Политика конфиденциальности</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7D8394" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" class="blur-row" onclick="closeBlurMenu(); openLegal('terms');">
+              <span>📜 Пользовательское соглашение</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7D8394" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" class="blur-row" onclick="closeBlurMenu(); replaySplash();">
+              <span>▶ Повторить заставку</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7D8394" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- =================================================================
+             USER BOTTOM SHEETS (Apps, Nodes, Topup, History, Reset, Legal)
+             ================================================================= -->
+        <!-- Apps & Connect Sheet -->
+        <div id="appsSheet" class="sheet-bg" onclick="if(event.target.id==='appsSheet') closeSheet('appsSheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:17px;">Приложения и подключение</strong>
+              <button type="button" onclick="closeSheet('appsSheet')" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.08);font-size:13px;">✕</button>
+            </div>
+            <div id="appsPlatformFilter" class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;flex-shrink:0;"></div>
+            <div id="appsSheetList" class="sheet-scroll no-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- Nodes Status Sheet -->
+        <div id="nodesSheet" class="sheet-bg" onclick="if(event.target.id==='nodesSheet') closeSheet('nodesSheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:17px;">Статус серверов</strong>
+              <button type="button" onclick="closeSheet('nodesSheet')" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.08);font-size:13px;">✕</button>
+            </div>
+            <div id="nodesSheetList" class="sheet-scroll no-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- Topup Sheet -->
+        <div id="topupSheet" class="sheet-bg" onclick="if(event.target.id==='topupSheet') closeSheet('topupSheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:17px;">Пополнить баланс</strong>
+              <button type="button" onclick="closeSheet('topupSheet')" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.08);font-size:13px;">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+              <button type="button" class="topup-chip" data-amt="101" onclick="pickTopup(101)" style="height:40px;border-radius:12px;background:#181C26;font-size:12.5px;font-weight:700;">101 ₽</button>
+              <button type="button" class="topup-chip" data-amt="251" onclick="pickTopup(251)" style="height:40px;border-radius:12px;background:#FFFFFF;color:#08090C;font-size:12.5px;font-weight:800;">251 ₽</button>
+              <button type="button" class="topup-chip" data-amt="545" onclick="pickTopup(545)" style="height:40px;border-radius:12px;background:#181C26;font-size:12.5px;font-weight:700;">545 ₽</button>
+              <button type="button" class="topup-chip" data-amt="1000" onclick="pickTopup(1000)" style="height:40px;border-radius:12px;background:#181C26;font-size:12.5px;font-weight:700;">1 000 ₽</button>
+            </div>
+            <button id="topupConfirmBtn" type="button" class="cta-btn" onclick="confirmTopup()">Пополнить на 251 ₽</button>
+          </div>
+        </div>
+
+        <!-- History Sheet -->
+        <div id="historySheet" class="sheet-bg" onclick="if(event.target.id==='historySheet') closeSheet('historySheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:17px;">История операций</strong>
+              <button type="button" onclick="closeSheet('historySheet')" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.08);font-size:13px;">✕</button>
+            </div>
+            <div id="historyList" class="sheet-scroll no-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- Reset Devices Sheet -->
+        <div id="resetSheet" class="sheet-bg" onclick="if(event.target.id==='resetSheet') closeSheet('resetSheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <strong style="font-size:17px;">Сбросить все устройства?</strong>
+            <p style="font-size:13px;line-height:1.5;color:#8B92A3;margin:0;">Все активные сессии будут отключены. Для повторного подключения обновите подписку в клиенте.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button type="button" onclick="closeSheet('resetSheet')" style="height:46px;border-radius:14px;background:#181C26;font-weight:600;">Отмена</button>
+              <button type="button" onclick="confirmResetDevices()" style="height:46px;border-radius:14px;background:#EF4444;color:#FFFFFF;font-weight:700;">Сбросить</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legal Document Sheet -->
+        <div id="legalSheet" class="sheet-bg" onclick="if(event.target.id==='legalSheet') closeSheet('legalSheet');">
+          <div class="sheet-box">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong id="legalTitle" style="font-size:16px;">Документ</strong>
+              <button type="button" onclick="closeSheet('legalSheet')" style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.08);font-size:13px;">✕</button>
+            </div>
+            <div id="legalBody" class="sheet-scroll no-scrollbar" style="font-size:13px;line-height:1.6;color:#A8B0C2;white-space:pre-wrap;"></div>
+          </div>
+        </div>
+
+        <!-- =================================================================
+             COMPREHENSIVE 8-SECTION ID-GATED ADMIN PANEL (SAFE-AREA AWARE)
+             ================================================================= -->
+        <div id="adminOverlay">
+          <div class="admin-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:16.5px;font-weight:800;">👑 Админ-панель</span>
+              <span id="adminHeaderId" class="accent-pill tabular" style="font-size:10.5px;">ID: 7144530013</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="adminSavedBadge" style="font-size:11px;color:#30D158;font-weight:600;">Сохранено</span>
+              <button type="button" onclick="closeAdminPanel()" style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.09);font-size:14px;">✕</button>
+            </div>
+          </div>
+
+          <div class="admin-nav no-scrollbar" id="adminNav">
+            <button type="button" class="admin-tab-btn active" data-atab="overview" onclick="switchAdminTab('overview')">Обзор &amp; ID</button>
+            <button type="button" class="admin-tab-btn" data-atab="users" onclick="switchAdminTab('users')">Подписки</button>
+            <button type="button" class="admin-tab-btn" data-atab="tariffs" onclick="switchAdminTab('tariffs')">Тарифы</button>
+            <button type="button" class="admin-tab-btn" data-atab="apps" onclick="switchAdminTab('apps')">Приложения</button>
+            <button type="button" class="admin-tab-btn" data-atab="faq" onclick="switchAdminTab('faq')">Поддержка &amp; FAQ</button>
+            <button type="button" class="admin-tab-btn" data-atab="legal" onclick="switchAdminTab('legal')">Тексты &amp; Бренд</button>
+            <button type="button" class="admin-tab-btn" data-atab="promo" onclick="switchAdminTab('promo')">Промо &amp; Серверы</button>
+            <button type="button" class="admin-tab-btn" data-atab="backup" onclick="switchAdminTab('backup')">Бэкап</button>
+          </div>
+
+          <div id="adminBody" class="admin-body no-scrollbar"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       APPLICATION, SAFE AREA & ADMIN ENGINE
+       ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'node_vpn_tma_v6_state';
+    const PRIMARY_ADMIN_ID = '7144530013';
+
+    // Robust Telegram WebApp detection
+    const tg = window.Telegram?.WebApp;
+    const isTelegram = Boolean(tg && (tg.initData || (tg.platform && tg.platform !== 'unknown')));
+    let fullscreenRequested = false;
+
+    /* -----------------------------------------------------------------------
+       1. DEFAULT STATE (Persisted in localStorage & Live-Editable in Admin)
+       ----------------------------------------------------------------------- */
+    function getDefaultState() {
+      return {
+        theme: 'orange', // 'orange' | 'cobalt'
+        adminIds: [PRIMARY_ADMIN_ID],
+        maintenance: {
+          enabled: false,
+          message: 'Обновляем серверы NODE VPN для ещё большей скорости. Вернёмся через 15 минут!'
+        },
+        banner: {
+          enabled: true,
+          style: 'promo', // 'promo' | 'info' | 'warning'
+          text: '🔥 Промокод NODE15 даёт -15% на любое продление!'
+        },
+        brand: {
+          appName: 'NODE VPN',
+          splashText: 'NODE',
+          splashSub: 'Проверяем подписку',
+          refBonus: 50
+        },
+        pricing: {
+          p1: 101,
+          p3: 251,
+          p6: 545,
+          extraDevice: 59
+        },
+        tariffs: [
+          { id: 'solo',  name: 'SOLO',  badge: '',      devices: 1, desc: 'Идеально для одного телефона', lte: true, active: true },
+          { id: 'duo',   name: 'DUO',   badge: 'Хит',   devices: 2, desc: 'Телефон + ноутбук или планшет', lte: true, active: true },
+          { id: 'pro',   name: 'PRO',   badge: '-17%',  devices: 4, desc: 'Для всех личных гаджетов', lte: true, active: true },
+          { id: 'ultra', name: 'ULTRA', badge: 'Семья', devices: 6, desc: 'Максимум слотов для семьи', lte: true, active: true }
+        ],
+        apps: [
+          { id: 'a1', name: 'Happ',      platform: 'All',     url: 'https://happ.su',       deepLink: 'happ://add/',                 desc: 'Быстрый автоимпорт и обход LTE', recommended: true },
+          { id: 'a2', name: 'v2RayTun',  platform: 'iOS',     url: 'https://apps.apple.com', deepLink: 'v2raytun://import/',          desc: 'Нативный клиент для iPhone и iPad', recommended: true },
+          { id: 'a3', name: 'Streisand', platform: 'iOS',     url: 'https://apps.apple.com', deepLink: 'streisand://import/',         desc: 'Стабильный VLESS-клиент для iOS', recommended: false },
+          { id: 'a4', name: 'Hiddify',   platform: 'Android', url: 'https://hiddify.com',   deepLink: 'hiddify://import/',           desc: 'Удобный клиент на Android и ПК', recommended: false },
+          { id: 'a5', name: 'FlClash',   platform: 'Windows', url: 'https://github.com',    deepLink: 'clash://install-config?url=', desc: 'Лёгкий клиент для Windows и macOS', recommended: false }
+        ],
+        support: {
+          handle: '@nodevpn_support',
+          online: true,
+          avgTime: '~5 мин',
+          welcome: 'Опишите, что случилось — мы поможем. Можно приложить скриншот или выбрать частый вопрос ниже.',
+          fallback: 'Приняли ваше обращение! Оператор NODE VPN уже подключился и скоро ответит.'
+        },
+        faqs: [
+          { id: 'f1', emoji: '🔌', title: 'Не работает VPN',      keywords: 'не работает, ошибка, отвалился, скорость', answer: 'Обновите подписку в приложении (потяните вниз или нажмите ↻) и выберите другую локацию. Если проблема осталась — напишите вашего оператора.' },
+          { id: 'f2', emoji: '📶', title: 'Белые списки и LTE',   keywords: 'lte, белые списки, мтс, билайн, мегафон, t2, мобильный', answer: 'Обход белых списков LTE включён на всех тарифах NODE VPN (МТС, Билайн, t2, МегаФон, Yota). Рекомендуем использовать клиент Happ.' },
+          { id: 'f3', emoji: '📱', title: 'Как подключить',       keywords: 'подключить, установить, ссылка, настройка', answer: 'На главной нажмите «Подключить», выберите приложение (например, Happ) и нажмите «Автоподключение» — подписка добавится в 1 клик.' },
+          { id: 'f4', emoji: '💳', title: 'Оплата и возврат',     keywords: 'оплата, возврат, баланс, деньги, сбп, пополнить', answer: 'Пополнение зачисляется мгновенно. Базовые планы: 1 мес — 101 ₽, 3 мес — 251 ₽, 6 мес — 545 ₽. Если проблема на нашей стороне не решается за 24 часа — оформим возврат.' },
+          { id: 'f5', emoji: '👥', title: 'Доп. устройства',      keywords: 'устройства, лимит, слот, докупить', answer: 'Дополнительное устройство стоит +59 ₽. При увеличении числа устройств новый лимит включается сразу. При уменьшении — после окончания оплаченного периода.' },
+          { id: 'f6', emoji: '🌐', title: 'Сменить сервер',       keywords: 'сервер, локация, германия, польша, сша, пинг', answer: 'Сменить страну можно прямо внутри вашего VPN-клиента (Happ / v2RayTun / Hiddify). Доступны Германия, Польша, Нидерланды и США.' }
+        ],
+        legal: {
+          privacy: '1. Общие положения\nNODE VPN придерживается строгой политики No-Logs. Мы не собираем, не храним и не передаём историю посещений, DNS-запросы и содержимое трафика.\n\n2. Какие данные используются\nДля работы подписки используется только ваш Telegram ID, дата окончания тарифа и технический счётчик активных устройств.\n\n3. Безопасность\nВсе соединения шифруются по современному протоколу VLESS Reality.',
+          terms: '1. Предмет соглашения\nСервис NODE VPN предоставляет доступ к защищённым прокси-серверам с безлимитным трафиком на выбранный период (30, 90 или 180 дней).\n\n2. Правила использования\nЗапрещено использовать сервис для DDoS-атак, спама и действий, нарушающих законодательство.\n\n3. Возврат средств\nЕсли техническая проблема на стороне сервиса не решается поддержкой в течение 24 часов, мы производим возврат средств за неиспользованный период.'
+        },
+        promocodes: [
+          { id: 'pr1', code: 'NODE15', type: 'percent', value: 15, limit: 100, used: 12, active: true },
+          { id: 'pr2', code: 'DUCK50', type: 'rub',     value: 50, limit: 50,  used: 4,  active: true },
+          { id: 'pr3', code: 'BONUS7', type: 'days',    value: 7,  limit: 200, used: 19, active: true }
+        ],
+        nodes: [
+          { id: 'n1', flag: '🇩🇪', name: 'Германия · Франкфурт',   ping: 28, load: 34, status: 'online' },
+          { id: 'n2', flag: '🇵🇱', name: 'Польша · Варшава',       ping: 22, load: 41, status: 'online' },
+          { id: 'n3', flag: '🇳🇱', name: 'Нидерланды · Амстердам', ping: 35, load: 52, status: 'online' },
+          { id: 'n4', flag: '🇺🇸', name: 'США · Нью-Йорк',         ping: 96, load: 29, status: 'online' }
+        ],
+        users: [
+          {
+            id: PRIMARY_ADMIN_ID,
+            name: 'deron',
+            username: 'd3ron',
+            daysLeft: 30,
+            activeUntil: '4 января 2027',
+            balance: 7020,
+            deviceLimit: 4,
+            status: 'active',
+            subLink: 'https://sub.nodevpn.site/u7144530013_k9x',
+            devices: [
+              { id: 'd1', name: 'iPhone 17 Pro', meta: 'iOS 27.2.1 · в сети сегодня' },
+              { id: 'd2', name: 'MacBook Air M4', meta: 'macOS · в сети вчера' }
+            ],
+            history: [
+              { title: 'Пополнение через СБП', date: '04 декабря, 00:31', amount: '+7 020 ₽', pos: true },
+              { title: 'Продление БЕЗЛИМ (30 дней)', date: '04 декабря, 00:34', amount: '-101 ₽', pos: false }
+            ]
+          },
+          {
+            id: '123456',
+            name: 'Алексей',
+            username: 'alex_user',
+            daysLeft: 14,
+            activeUntil: '19 декабря 2026',
+            balance: 350,
+            deviceLimit: 2,
+            status: 'active',
+            subLink: 'https://sub.nodevpn.site/u123456_m2p',
+            devices: [
+              { id: 'd3', name: 'Samsung S25 Ultra', meta: 'Android 16 · в сети сегодня' }
+            ],
+            history: [
+              { title: 'Пополнение картой', date: '01 декабря, 14:10', amount: '+350 ₽', pos: true }
+            ]
+          }
+        ]
+      };
+    }
+
+    function normalizeAdminIds(list) {
+      const set = new Set((Array.isArray(list) ? list : []).map((x) => String(x).trim()).filter(Boolean));
+      set.add(PRIMARY_ADMIN_ID);
+      return Array.from(set);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('node_vpn_tma_v5_state');
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const merged = Object.assign(getDefaultState(), parsed);
+        merged.adminIds = normalizeAdminIds(merged.adminIds);
+        if (Array.isArray(merged.users)) {
+          merged.users.forEach((u) => { u.id = String(u.id); });
+        }
+        return merged;
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    // Runtime UI state (non-persisted)
+    const ui = {
+      activeTab: 'home',
+      adminTab: 'overview',
+      previewUserId: PRIMARY_ADMIN_ID,
+      simTgFullscreen: !isTelegram, // Enabled by default in browser preview so safe-area fix is visible immediately
+      selectedPeriod: 1,
+      selectedTier: 'solo',
+      customDevices: 3,
+      appliedPromo: null,
+      topupAmt: 251,
+      appsPlatform: 'All',
+      chatStarted: false,
+      userSearch: '',
+      expandedUserId: PRIMARY_ADMIN_ID,
+      showNewSubForm: false,
+      confirmResetPending: false
+    };
+
+    function saveState(silent) {
+      try {
+        state.adminIds = normalizeAdminIds(state.adminIds);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('adminSavedBadge');
+        if (badge) badge.textContent = 'Сохранено ✓';
+      } catch (e) {}
+      if (!silent) renderAll();
+    }
+
+    function haptic(type) {
+      try { tg?.HapticFeedback?.impactOccurred(type || 'light'); } catch (e) {}
+    }
+
+    /* -----------------------------------------------------------------------
+       2. ROCK-SOLID TELEGRAM FULLSCREEN SAFE AREA ENGINE (iOS & Android)
+       ----------------------------------------------------------------------- */
+    function parseCssPx(val) {
+      const n = parseFloat(val);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function updateTelegramSafeAreas() {
+      // Browser Preview Mode (outside real Telegram)
+      if (!isTelegram) {
+        document.body.classList.toggle('sim-tg-fullscreen', ui.simTgFullscreen);
+        const simBtn = document.getElementById('simTgBtn');
+        if (simBtn) {
+          simBtn.classList.toggle('active-pill', ui.simTgFullscreen);
+          simBtn.textContent = ui.simTgFullscreen ? '📱 TG Fullscreen: ВКЛ' : '📱 Тест TG Fullscreen';
+        }
+        if (ui.simTgFullscreen) {
+          document.documentElement.style.setProperty('--tg-top-offset', '112px');
+          document.documentElement.style.setProperty('--tg-bottom-offset', '20px');
+        } else {
+          document.documentElement.style.setProperty('--tg-top-offset', '0px');
+          document.documentElement.style.setProperty('--tg-bottom-offset', '0px');
+        }
+        return;
+      }
+
+      // Real Telegram WebApp Environment
+      const cs = getComputedStyle(document.documentElement);
+      const cssSaTop = parseCssPx(cs.getPropertyValue('--tg-safe-area-inset-top'));
+      const cssCsaTop = parseCssPx(cs.getPropertyValue('--tg-content-safe-area-inset-top'));
+      const cssSaBottom = parseCssPx(cs.getPropertyValue('--tg-safe-area-inset-bottom'));
+      const cssCsaBottom = parseCssPx(cs.getPropertyValue('--tg-content-safe-area-inset-bottom'));
+
+      const saTop = Math.max(Number(tg.safeAreaInset?.top) || 0, cssSaTop);
+      const csaTop = Math.max(Number(tg.contentSafeAreaInset?.top) || 0, cssCsaTop);
+      const saBottom = Math.max(Number(tg.safeAreaInset?.bottom) || 0, cssSaBottom);
+      const csaBottom = Math.max(Number(tg.contentSafeAreaInset?.bottom) || 0, cssCsaBottom);
+
+      let topOffset = saTop + csaTop;
+      const platform = String(tg.platform || '').toLowerCase();
+      const isMobilePlatform = platform === 'ios' || platform === 'android';
+
+      // Critical fallback when contentSafeAreaInset.top is 0 or delayed in fullscreen
+      if ((tg.isFullscreen || (fullscreenRequested && isMobilePlatform)) && csaTop === 0) {
+        topOffset = (saTop > 0 ? saTop : (platform === 'ios' ? 54 : 32)) + 54;
+      }
+
+      // Add +8px extra visual breathing room so header sits cleanly below floating pills
+      if (topOffset > 0) {
+        topOffset += 8;
+      }
+
+      const bottomOffset = Math.max(saBottom + csaBottom, 0);
+      document.documentElement.style.setProperty('--tg-top-offset', `${Math.round(topOffset)}px`);
+      document.documentElement.style.setProperty('--tg-bottom-offset', `${Math.round(bottomOffset)}px`);
+    }
+
+    function toggleSimTgFullscreen() {
+      ui.simTgFullscreen = !ui.simTgFullscreen;
+      updateTelegramSafeAreas();
+      showToast(ui.simTgFullscreen ? 'Симуляция TG Fullscreen (отступ 112px)' : 'Симуляция TG Fullscreen выключена');
+    }
+
+    /* -----------------------------------------------------------------------
+       3. CURRENT USER & STRICT TELEGRAM ID ADMIN GATING
+       ----------------------------------------------------------------------- */
+    function getCurrentUser() {
+      const tgUser = isTelegram ? tg.initDataUnsafe?.user : null;
+      const targetId = tgUser?.id ? String(tgUser.id) : String(ui.previewUserId);
+
+      let user = state.users.find((u) => String(u.id) === targetId);
+      if (!user) {
+        user = {
+          id: targetId,
+          name: tgUser?.first_name || 'Пользователь',
+          username: tgUser?.username || ('id' + targetId),
+          daysLeft: 7,
+          activeUntil: '12 декабря 2026',
+          balance: 0,
+          deviceLimit: 1,
+          status: 'active',
+          subLink: `https://sub.nodevpn.site/u${targetId}_${Math.random().toString(36).slice(2, 6)}`,
+          devices: [],
+          history: []
+        };
+        state.users.push(user);
+        saveState(true);
+      } else if (tgUser) {
+        if (tgUser.first_name) user.name = tgUser.first_name;
+        if (tgUser.username) user.username = tgUser.username;
+      }
+      return user;
+    }
+
+    function isCurrentUserAdmin() {
+      const u = getCurrentUser();
+      const uid = String(u.id);
+      return uid === PRIMARY_ADMIN_ID || state.adminIds.map(String).includes(uid);
+    }
+
+    function togglePreviewRole() {
+      ui.previewUserId = ui.previewUserId === PRIMARY_ADMIN_ID ? '123456' : PRIMARY_ADMIN_ID;
+      closeAdminPanel();
+      renderAll();
+      const u = getCurrentUser();
+      showToast(isCurrentUserAdmin() ? `Вход: Админ (ID ${u.id})` : `Вход: Юзер (ID ${u.id})`);
+    }
+
+    /* -----------------------------------------------------------------------
+       4. HELPERS
+       ----------------------------------------------------------------------- */
+    function fmtRub(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; }
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function pluralDays(n) {
+      const a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+      if (a === 1 && b !== 11) return 'день';
+      if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'дня';
+      return 'дней';
+    }
+    function pluralDev(n) {
+      const a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+      if (a === 1 && b !== 11) return 'устройство';
+      if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'устройства';
+      return 'устройств';
+    }
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    /* -----------------------------------------------------------------------
+       5. 3-PHASE 3D SPLASH ANIMATION (~3.1s, ONLY "NODE" + BLUR IN/OUT)
+       ----------------------------------------------------------------------- */
+    let splashRAF = null;
+    const LASER_RAYS = [
+      { deg: -116, stagger: 0.10 }, { deg: -99, stagger: 0.35 }, { deg: -81, stagger: 0.20 }, { deg: -64, stagger: 0.50 },
+      { deg: -24,  stagger: 0.15 }, { deg: -8,  stagger: 0.45 }, { deg: 9,   stagger: 0.25 }, { deg: 25,  stagger: 0.65 },
+      { deg: 60,   stagger: 0.05 }, { deg: 72,  stagger: 0.30 }, { deg: 84,  stagger: 0.55 }, { deg: 96,  stagger: 0.18 },
+      { deg: 108,  stagger: 0.40 }, { deg: 120, stagger: 0.75 },
+      { deg: 155,  stagger: 0.22 }, { deg: 171, stagger: 0.58 }, { deg: 189, stagger: 0.12 }, { deg: 205, stagger: 0.85 }
+    ];
+
+    function replaySplash() {
+      if (splashRAF) { cancelAnimationFrame(splashRAF); splashRAF = null; }
+      const overlay = document.getElementById('splashOverlay');
+      const canvas = document.getElementById('splashCanvas');
+      const word = document.getElementById('splashWord');
+      const statusTxt = document.getElementById('splashStatusText');
+      const bottom = document.getElementById('splashBottom');
+      const progFill = document.getElementById('splashProgressFill');
+      const screensHost = document.getElementById('screensHost');
+
+      word.textContent = state.brand.splashText || 'NODE';
+      statusTxt.textContent = state.brand.splashSub || 'Проверяем подписку';
+
+      screensHost.classList.add('pre-reveal');
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '1';
+      overlay.style.pointerEvents = 'auto';
+
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = overlay.getBoundingClientRect();
+      const W = Math.max(1, rect.width);
+      const H = Math.max(1, rect.height);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = W * 0.5;
+      const cy = H * 0.48;
+      const maxRayLen = Math.hypot(W, H) * 0.88;
+      const TOTAL = 3.1;
+      const t0 = performance.now();
+      let revealed = false;
+
+      function frame(now) {
+        const t = (now - t0) / 1000;
+        const isCobalt = state.theme === 'cobalt';
+        const glowHex = isCobalt ? '#2563EB' : '#FF7A00';
+        const coreHex = isCobalt ? '#BAE6FD' : '#FFE099';
+        const glowRgb = isCobalt ? '37, 99, 235' : '255, 122, 0';
+        const glow2Rgb = isCobalt ? '59, 130, 246' : '255, 149, 0';
+
+        // Phase 1 (0–0.9s): blur 22px -> 0px; Phase 3 (2.6–3.1s): blur out -> home
+        let wOp = 1, wBlur = 0, wScale = 1, wTrack = 0.28;
+        if (t < 0.90) {
+          const p = easeOutCubic(clamp01(t / 0.90));
+          wOp = p;
+          wBlur = 22 * (1 - p);
+          wScale = 1.15 - 0.15 * p;
+          wTrack = 0.55 - 0.27 * p;
+        } else if (t > 2.60) {
+          const p = easeInOutQuad(clamp01((t - 2.60) / 0.50));
+          wOp = 1 - p;
+          wBlur = 18 * p;
+          wScale = 1 + 0.08 * p;
+          wTrack = 0.28 + 0.10 * p;
+        }
+        word.style.opacity = wOp.toFixed(3);
+        word.style.filter = `blur(${wBlur.toFixed(2)}px)`;
+        word.style.transform = `scale(${wScale.toFixed(4)})`;
+        word.style.letterSpacing = `${wTrack.toFixed(3)}em`;
+        word.style.paddingLeft = `${wTrack.toFixed(3)}em`;
+
+        const sceneFade = t > 2.55 ? 1 - easeInOutQuad(clamp01((t - 2.55) / 0.45)) : 1;
+        const bAppear = clamp01((t - 0.65) / 0.30);
+        bottom.style.opacity = (bAppear * sceneFade).toFixed(3);
+        progFill.style.width = `${(easeOutCubic(clamp01((t - 0.55) / 1.95)) * 100).toFixed(1)}%`;
+
+        if (t >= 2.68) {
+          if (!revealed) {
+            revealed = true;
+            screensHost.classList.remove('pre-reveal');
+          }
+          overlay.style.opacity = (1 - easeInOutQuad(clamp01((t - 2.68) / 0.42))).toFixed(3);
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#07080B';
+        ctx.fillRect(0, 0, W, H);
+
+        if (t >= 0.40 && sceneFade > 0.005) {
+          const p2 = clamp01((t - 0.40) / 2.20);
+          const glowIn = easeOutCubic(clamp01((t - 0.40) / 0.40));
+
+          const radGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.52);
+          radGlow.addColorStop(0, `rgba(${glowRgb}, ${(0.34 * glowIn * sceneFade).toFixed(3)})`);
+          radGlow.addColorStop(0.45, `rgba(${glow2Rgb}, ${(0.12 * glowIn * sceneFade).toFixed(3)})`);
+          radGlow.addColorStop(1, 'rgba(7, 8, 11, 0)');
+          ctx.fillStyle = radGlow;
+          ctx.fillRect(0, 0, W, H);
+
+          // 18 Laser Beams along 4 corridor walls
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = 0; i < LASER_RAYS.length; i++) {
+            const ray = LASER_RAYS[i];
+            const rayStart = 0.42 + ray.stagger * 0.35;
+            const rayP = easeOutCubic(clamp01((t - rayStart) / 0.45));
+            if (rayP <= 0.001) continue;
+            const rad = ray.deg * (Math.PI / 180);
+            const sx = cx + Math.cos(rad) * 16;
+            const sy = cy + Math.sin(rad) * 22;
+            const len = maxRayLen * rayP;
+            const ex = sx + Math.cos(rad) * len;
+            const ey = sy + Math.sin(rad) * len;
+
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+            ctx.strokeStyle = glowHex; ctx.globalAlpha = 0.46 * rayP * sceneFade;
+            ctx.lineWidth = 4.6; ctx.shadowColor = glowHex; ctx.shadowBlur = 18; ctx.stroke();
+
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+            ctx.strokeStyle = coreHex; ctx.globalAlpha = 0.90 * rayP * sceneFade;
+            ctx.lineWidth = 1.15; ctx.shadowBlur = 0; ctx.stroke();
+          }
+          ctx.restore();
+
+          // Nested 3D Glowing Rectangles
+          const tiltRad = (Math.sin(p2 * Math.PI * 1.6) * 4.5) * (Math.PI / 180);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tiltRad);
+          for (let i = 0; i < 5; i++) {
+            const z = ((t - 0.40) * 0.72 + i / 5) % 1;
+            const expZ = Math.pow(z, 2.35);
+            const hRect = H * (0.09 + expZ * 0.95);
+            const wRect = hRect * 0.72;
+            const alpha = Math.sin(z * Math.PI) * 0.85 * glowIn * sceneFade;
+            ctx.strokeStyle = `rgba(${glowRgb}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.1 + expZ * 1.6;
+            ctx.shadowColor = glowHex; ctx.shadowBlur = 14;
+            ctx.strokeRect(-wRect / 2, -hRect / 2, wRect, hRect);
+          }
+          ctx.restore();
+
+          // White 3D Room Wireframe
+          if (t >= 0.85 && t <= 2.55) {
+            const boxP = clamp01((t - 0.85) / 1.55);
+            const boxExp = Math.pow(boxP, 1.8);
+            const boxAlpha = Math.sin(boxP * Math.PI) * 0.75 * sceneFade;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(tiltRad * 0.65);
+            const frontH = H * (0.30 + boxExp * 0.92);
+            const frontW = frontH * 0.72;
+            const backH = frontH * 0.68;
+            const backW = frontW * 0.68;
+
+            ctx.strokeStyle = `rgba(255,255,255,${(0.32 * boxAlpha).toFixed(3)})`;
+            ctx.lineWidth = 1; ctx.strokeRect(-backW / 2, -backH / 2, backW, backH);
+            ctx.strokeStyle = `rgba(255,255,255,${(0.75 * boxAlpha).toFixed(3)})`;
+            ctx.lineWidth = 1.4; ctx.strokeRect(-frontW / 2, -frontH / 2, frontW, frontH);
+            ctx.strokeStyle = `rgba(255,255,255,${(0.45 * boxAlpha).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-frontW/2, -frontH/2); ctx.lineTo(-backW/2, -backH/2);
+            ctx.moveTo( frontW/2, -frontH/2); ctx.lineTo( backW/2, -backH/2);
+            ctx.moveTo(-frontW/2,  frontH/2); ctx.lineTo(-backW/2,  backH/2);
+            ctx.moveTo( frontW/2,  frontH/2); ctx.lineTo( backW/2,  backH/2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if (t < TOTAL) {
+          splashRAF = requestAnimationFrame(frame);
+        } else {
+          overlay.style.opacity = '0';
+          overlay.style.pointerEvents = 'none';
+          overlay.style.display = 'none';
+          screensHost.classList.remove('pre-reveal');
+          splashRAF = null;
+        }
+      }
+      splashRAF = requestAnimationFrame(frame);
+    }
+
+    /* -----------------------------------------------------------------------
+       6. THEME & NAVIGATION
+       ----------------------------------------------------------------------- */
+    function applyThemeUI() {
+      const isCobalt = state.theme === 'cobalt';
+      if (isCobalt) document.documentElement.setAttribute('data-theme', 'cobalt');
+      else document.documentElement.removeAttribute('data-theme');
+
+      const topLbl = document.getElementById('topThemeLabel');
+      if (topLbl) topLbl.textContent = isCobalt ? '🎨 Синий' : '🎨 Оранжевый';
+      document.getElementById('menuThemeBadge').textContent = isCobalt ? 'Синий (Кобальт)' : 'Оранжевый (Утка)';
+      syncSendBtn();
+    }
+
+    function toggleTheme() {
+      haptic('light');
+      state.theme = state.theme === 'orange' ? 'cobalt' : 'orange';
+      saveState(true);
+      applyThemeUI();
+      showToast(state.theme === 'cobalt' ? 'Тема: NODE Синий (Кобальт)' : 'Тема: NODE Оранжевый (Утка)');
+    }
+
+    function switchTab(tab) {
+      haptic('light');
+      ui.activeTab = tab;
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + tab);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('stickyTariffBar').classList.toggle('visible', tab === 'tariffs');
+    }
+
+    function enableDragScroll(el) {
+      let down = false, startY = 0, startTop = 0;
+      el.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button, input, textarea, select, a, label')) return;
+        down = true; startY = e.clientY; startTop = el.scrollTop;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!down) return;
+        const dy = e.clientY - startY;
+        if (Math.abs(dy) > 3) el.scrollTop = startTop - dy;
+      });
+      window.addEventListener('mouseup', () => { down = false; });
+    }
+
+    /* -----------------------------------------------------------------------
+       7. MASTER RENDER FUNCTION
+       ----------------------------------------------------------------------- */
+    function renderAll() {
+      applyThemeUI();
+      const user = getCurrentUser();
+      const isAdmin = isCurrentUserAdmin();
+
+      const roleBtn = document.getElementById('roleToggleBtn');
+      if (roleBtn) {
+        roleBtn.textContent = isAdmin ? `👤 Админ (${user.id})` : `👤 Юзер (${user.id})`;
+        roleBtn.classList.toggle('active-pill', isAdmin);
+      }
+
+      document.getElementById('homeAdminBtn').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('menuAdminRow').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('adminHeaderId').textContent = `ID: ${user.id}`;
+      document.getElementById('menuBrandTitle').textContent = `Меню ${state.brand.appName}`;
+
+      // Maintenance mode gating
+      const maintOn = Boolean(state.maintenance.enabled);
+      document.getElementById('maintenanceLock').classList.toggle('active', maintOn && !isAdmin);
+      document.getElementById('adminMaintStrip').classList.toggle('active', maintOn && isAdmin);
+      document.getElementById('maintenanceLockMsg').textContent = state.maintenance.message;
+      document.getElementById('maintenanceSupportPill').textContent = state.support.handle;
+
+      // Home Screen
+      document.getElementById('homeGreeting').textContent = `Привет, ${user.name}`;
+      document.getElementById('homeUsername').textContent = `@${user.username}`;
+      document.getElementById('homeDaysNum').textContent = user.daysLeft;
+      document.getElementById('homeDaysUnit').textContent = pluralDays(user.daysLeft);
+      document.getElementById('homeUntil').textContent = user.status === 'banned' ? 'Аккаунт ограничен' : `Активна до ${user.activeUntil}`;
+      document.getElementById('homeBalance').textContent = fmtRub(user.balance);
+      document.getElementById('homeStatusBadge').textContent = user.status === 'banned' ? 'БАН' : (user.daysLeft > 0 ? 'БЕЗЛИМ' : 'ИСТЕКЛА');
+      document.getElementById('homeSubLink').textContent = user.subLink;
+
+      const usedDevs = user.devices.length;
+      document.getElementById('homeDevMetric').textContent = `${usedDevs} из ${user.deviceLimit}`;
+      document.getElementById('homeDevProgress').style.width = `${Math.min(100, Math.round((usedDevs / Math.max(1, user.deviceLimit)) * 100))}%`;
+
+      const onlineNodes = state.nodes.filter((n) => n.status === 'online').length;
+      document.getElementById('homeNodesCount').textContent = `${onlineNodes} из ${state.nodes.length} онлайн`;
+      document.getElementById('homeNodesDot').style.background = onlineNodes > 0 ? '#30D158' : '#EF4444';
+      document.getElementById('homeNodesDot').style.boxShadow = onlineNodes > 0 ? '0 0 8px #30D158' : '0 0 8px #EF4444';
+
+      // Promo Banner
+      const bWrap = document.getElementById('homeBannerWrap');
+      if (state.banner.enabled && state.banner.text.trim()) {
+        bWrap.style.display = 'block';
+        bWrap.innerHTML = `<div class="announce-banner ${esc(state.banner.style)}"><span>${esc(state.banner.text)}</span></div>`;
+      } else {
+        bWrap.style.display = 'none';
+      }
+
+      // Referrals
+      document.getElementById('refRewardPill').textContent = `+${state.brand.refBonus} ₽ за каждого друга`;
+      document.getElementById('refLinkText').textContent = `https://t.me/NodeVPN_bot?start=ref_${user.id}`;
+
+      // Support Header & FAQ Chips
+      document.getElementById('supHandleTitle').textContent = state.support.handle;
+      document.getElementById('supStatusDot').style.background = state.support.online ? '#30D158' : '#EF4444';
+      document.getElementById('supMetaText').textContent = `${state.support.online ? 'Онлайн' : 'Оффлайн'} · Ответ ${state.support.avgTime}`;
+      document.getElementById('supWelcomeText').textContent = state.support.welcome;
+      renderFaqChips();
+
+      // Tariffs & Devices
+      renderTariffs();
+      renderDevices();
+
+      if (document.getElementById('adminOverlay').classList.contains('open')) {
+        renderAdminTab();
+      }
+    }
+
+    /* -----------------------------------------------------------------------
+       8. TARIFFS & PROMOCODES
+       ----------------------------------------------------------------------- */
+    function getBasePrice(period) {
+      if (period === 3) return Number(state.pricing.p3) || 251;
+      if (period === 6) return Number(state.pricing.p6) || 545;
+      return Number(state.pricing.p1) || 101;
+    }
+
+    function getOrder() {
+      const pDays = ui.selectedPeriod === 3 ? 90 : (ui.selectedPeriod === 6 ? 180 : 30);
+      const base = getBasePrice(ui.selectedPeriod);
+      const extraCost = Number(state.pricing.extraDevice) || 59;
+      let devs = ui.customDevices;
+      let name = 'CUSTOM';
+
+      if (ui.selectedTier !== 'custom') {
+        const t = state.tariffs.find((x) => x.id === ui.selectedTier && x.active) || state.tariffs.find((x) => x.active);
+        if (t) { devs = Number(t.devices) || 1; name = t.name; }
+      }
+
+      const rawTotal = base + Math.max(0, devs - 1) * extraCost;
+      let finalTotal = rawTotal;
+      let bonusDays = 0;
+
+      if (ui.appliedPromo) {
+        if (ui.appliedPromo.type === 'percent') {
+          finalTotal = Math.max(1, Math.round(rawTotal * (1 - ui.appliedPromo.value / 100)));
+        } else if (ui.appliedPromo.type === 'rub') {
+          finalTotal = Math.max(1, rawTotal - ui.appliedPromo.value);
+        } else if (ui.appliedPromo.type === 'days') {
+          bonusDays = Number(ui.appliedPromo.value) || 0;
+        }
+      }
+      return { pDays, bonusDays, devs, name, rawTotal, finalTotal };
+    }
+
+    function selectPeriod(m) {
+      haptic('light');
+      ui.selectedPeriod = m;
+      const idx = m === 1 ? 0 : (m === 3 ? 1 : 2);
+      document.getElementById('periodSlider').style.transform = `translateX(${idx * 100}%)`;
+      document.querySelectorAll('.period-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.period) === m));
+      renderTariffs();
+    }
+
+    function selectTier(id) {
+      haptic('light');
+      ui.selectedTier = id;
+      renderTariffs();
+    }
+
+    function setCustomDevices(val) {
+      ui.customDevices = Math.max(1, Math.min(10, Number(val)));
+      ui.selectedTier = 'custom';
+      renderTariffs();
+    }
+
+    function applyPromocode() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const row = document.getElementById('promoStatusRow');
+      if (!code) {
+        ui.appliedPromo = null;
+        row.style.display = 'none';
+        renderTariffs();
+        return;
+      }
+      const found = state.promocodes.find((p) => p.code.toUpperCase() === code && p.active && p.used < p.limit);
+      if (!found) {
+        ui.appliedPromo = null;
+        row.style.display = 'flex';
+        row.innerHTML = `<span style="color:#FCA5A5;">Промокод не найден или истёк</span>`;
+        renderTariffs();
+        return;
+      }
+      ui.appliedPromo = found;
+      haptic('medium');
+      const desc = found.type === 'percent' ? `Скидка -${found.value}%` : (found.type === 'rub' ? `Скидка -${found.value} ₽` : `+${found.value} бонусных дней`);
+      row.style.display = 'flex';
+      row.innerHTML = `<span style="color:#30D158;">✓ ${esc(found.code)}: ${desc}</span><button type="button" onclick="clearPromo()" style="color:#8B92A3;font-size:11px;">Убрать</button>`;
+      renderTariffs();
+    }
+
+    function clearPromo() {
+      ui.appliedPromo = null;
+      document.getElementById('promoInput').value = '';
+      document.getElementById('promoStatusRow').style.display = 'none';
+      renderTariffs();
+    }
+
+    const opBadgesHtml = `
+      <div class="inner-box" style="padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:#FFFFFF;">Белые списки LTE</div>
+          <div style="font-size:10.5px;color:#8B92A3;">Все операторы РФ</div>
+        </div>
+        <div class="op-badges">
+          <span class="op-dot" style="background:#E30611;color:#FFF;">МТС</span>
+          <span class="op-dot" style="background:#FFCC00;color:#111;">Би</span>
+          <span class="op-dot" style="background:#1A1D26;color:#FFF;">t2</span>
+          <span class="op-dot" style="background:#00B956;color:#FFF;">МФ</span>
+          <span class="op-dot" style="background:#00AEEF;color:#FFF;">Y</span>
+        </div>
+      </div>`;
+
+    function renderTariffs() {
+      const user = getCurrentUser();
+      document.getElementById('tariffsSub').textContent = `Сейчас до ${user.activeUntil} · Лимит ${user.deviceLimit} ${pluralDev(user.deviceLimit)}`;
+      const base = getBasePrice(ui.selectedPeriod);
+      const extraCost = Number(state.pricing.extraDevice) || 59;
+      const pLabel = ui.selectedPeriod + ' мес';
+      const activeTariffs = state.tariffs.filter((t) => t.active);
+
+      let html = activeTariffs.map((t) => {
+        const isSel = ui.selectedTier === t.id;
+        const devs = Number(t.devices) || 1;
+        const total = base + Math.max(0, devs - 1) * extraCost;
+        const perMo = Math.round(total / ui.selectedPeriod);
+        return `
+          <div class="card tariff-card ${isSel ? 'selected' : ''}" onclick="selectTier('${esc(t.id)}')">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:13px;font-weight:800;letter-spacing:0.06em;">${esc(t.name)}</span>
+              ${t.badge ? `<span style="padding:3px 9px;border-radius:999px;background:#FFFFFF;color:#08090C;font-size:11px;font-weight:800;">${esc(t.badge)}</span>` : ''}
+            </div>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <span class="tabular" style="font-size:32px;font-weight:800;line-height:1;">${fmtRub(total)}</span>
+                <span style="font-size:12.5px;color:#8B92A3;">за ${pLabel} (~${perMo} ₽/мес)</span>
+              </div>
+              <div style="font-size:12px;color:#8B92A3;margin-top:5px;">${esc(t.desc)} · ∞ Безлимит · ${devs} ${pluralDev(devs)}</div>
+            </div>
+            ${t.lte ? opBadgesHtml : ''}
+          </div>`;
+      }).join('');
+
+      // Custom Slider Card (1–10 devices)
+      const isCustom = ui.selectedTier === 'custom';
+      const customExtra = Math.max(0, ui.customDevices - 1) * extraCost;
+      const customTotal = base + customExtra;
+      html += `
+        <div class="card tariff-card ${isCustom ? 'selected' : ''}" onclick="selectTier('custom')">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:13px;font-weight:800;letter-spacing:0.06em;">CUSTOM · КОНСТРУКТОР</span>
+            <span class="accent-pill">+${extraCost} ₽ / устр.</span>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="tabular" style="font-size:32px;font-weight:800;line-height:1;">${fmtRub(customTotal)}</span>
+            <span style="font-size:12.5px;color:#8B92A3;">за ${pLabel}</span>
+          </div>
+          <div class="inner-box" style="padding:12px;display:flex;flex-direction:column;gap:10px;" onclick="event.stopPropagation()">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <button type="button" onclick="setCustomDevices(${ui.customDevices - 1})" style="width:34px;height:34px;border-radius:10px;background:#202534;font-size:18px;font-weight:700;">−</button>
+              <div style="text-align:center;">
+                <div class="tabular" style="font-size:19px;font-weight:800;">${ui.customDevices} ${pluralDev(ui.customDevices)}</div>
+                <div style="font-size:11px;color:#8B92A3;">Доплата: +${fmtRub(customExtra)}</div>
+              </div>
+              <button type="button" onclick="setCustomDevices(${ui.customDevices + 1})" style="width:34px;height:34px;border-radius:10px;background:#202534;font-size:18px;font-weight:700;">+</button>
+            </div>
+            <input type="range" class="node-range" min="1" max="10" value="${ui.customDevices}" oninput="setCustomDevices(this.value)" />
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#6E7588;">
+              <span>1 устр.</span><span>5 устр.</span><span>10 устр.</span>
+            </div>
+            <div style="font-size:11px;line-height:1.45;color:#7D8394;">
+              При увеличении числа устройств новый лимит включается сразу с доплатой за оставшийся срок. При уменьшении — после окончания уже оплаченного периода.
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById('tariffCards').innerHTML = html;
+
+      const ord = getOrder();
+      const bonusTxt = ord.bonusDays ? ` (+${ord.bonusDays} дн.)` : '';
+      document.getElementById('stickyTariffBtn').textContent = `Оплатить ${ord.name} • ${fmtRub(ord.finalTotal)}${bonusTxt}`;
+    }
+
+    function paySelectedTariff() {
+      const user = getCurrentUser();
+      const ord = getOrder();
+      if (user.balance < ord.finalTotal) {
+        showToast('Недостаточно средств на балансе');
+        openSheet('topupSheet');
+        return;
+      }
+      haptic('medium');
+      user.balance -= ord.finalTotal;
+      user.daysLeft += (ord.pDays + ord.bonusDays);
+      if (ord.devs > user.deviceLimit) user.deviceLimit = ord.devs;
+      if (ui.appliedPromo) {
+        ui.appliedPromo.used = (ui.appliedPromo.used || 0) + 1;
+      }
+      user.history.unshift({
+        title: `Тариф ${ord.name} (${ord.pDays + ord.bonusDays} дн.)`,
+        date: 'Только что',
+        amount: `-${fmtRub(ord.finalTotal)}`,
+        pos: false
+      });
+      clearPromo();
+      saveState();
+      showToast(`Оплачено! +${ord.pDays + ord.bonusDays} дн.`);
+    }
+
+    /* -----------------------------------------------------------------------
+       9. DEVICES, APPS SHEET, NODES SHEET, TOPUP, HISTORY & REFERRAL SHARE
+       ----------------------------------------------------------------------- */
+    function renderDevices() {
+      const user = getCurrentUser();
+      const used = user.devices.length;
+      const lim = user.deviceLimit;
+      document.getElementById('devicesSub').textContent = `${used} из ${lim} подключено`;
+      document.getElementById('buyExtraDevBtn').textContent = `+ Докупить устройство (+${state.pricing.extraDevice} ₽)`;
+
+      const bar = document.getElementById('devicesSlotsBar');
+      bar.style.gridTemplateColumns = `repeat(${Math.max(1, lim)}, minmax(0, 1fr))`;
+      let segs = '';
+      for (let i = 0; i < lim; i++) {
+        segs += `<div style="height:5px;border-radius:999px;background:${i < used ? 'var(--bar-grad)' : '#1D212E'};"></div>`;
+      }
+      bar.innerHTML = segs;
+
+      const list = document.getElementById('devicesList');
+      if (used === 0) {
+        list.innerHTML = `<div class="card" style="padding:20px;text-align:center;font-size:13px;color:#7D8394;">Нет подключённых устройств</div>`;
+        return;
+      }
+      list.innerHTML = user.devices.map((d) => `
+        <div class="card" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="min-width:0;">
+            <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📱 ${esc(d.name)}</div>
+            <div style="font-size:12px;color:#8B92A3;margin-top:2px;">${esc(d.meta)}</div>
+          </div>
+          <button type="button" onclick="removeDevice('${esc(d.id)}')" style="width:34px;height:34px;border-radius:50%;background:#151821;border:1px solid rgba(255,255,255,0.07);color:#FCA5A5;font-size:13px;">✕</button>
+        </div>`).join('');
+    }
+
+    function removeDevice(id) {
+      const user = getCurrentUser();
+      user.devices = user.devices.filter((d) => d.id !== id);
+      saveState();
+      showToast('Устройство удалено');
+    }
+
+    function confirmResetDevices() {
+      const user = getCurrentUser();
+      user.devices = [];
+      closeSheet('resetSheet');
+      saveState();
+      showToast('Все устройства сброшены');
+    }
+
+    function buyExtraDeviceQuick() {
+      const user = getCurrentUser();
+      const cost = Number(state.pricing.extraDevice) || 59;
+      if (user.balance < cost) {
+        showToast('Недостаточно средств на балансе');
+        openSheet('topupSheet');
+        return;
+      }
+      haptic('medium');
+      user.balance -= cost;
+      user.deviceLimit += 1;
+      user.history.unshift({ title: 'Доп. устройство (+1 слот)', date: 'Только что', amount: `-${fmtRub(cost)}`, pos: false });
+      saveState();
+      showToast(`Лимит увеличен до ${user.deviceLimit} ${pluralDev(user.deviceLimit)}`);
+    }
+
+    function shareReferralLink() {
+      const link = document.getElementById('refLinkText').textContent;
+      const shareText = `Подключай быстрый безлимитный ${state.brand.appName}!`;
+      if (isTelegram && typeof tg.openTelegramLink === 'function') {
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}`;
+        tg.openTelegramLink(shareUrl);
+      } else {
+        copyText(link, 'Реферальная ссылка скопирована — отправьте другу!');
+      }
+    }
+
+    function openAppsSheet() {
+      renderAppsSheet();
+      openSheet('appsSheet');
+    }
+
+    function setAppsPlatform(p) {
+      ui.appsPlatform = p;
+      renderAppsSheet();
+    }
+
+    function renderAppsSheet() {
+      const platforms = ['All', 'iOS', 'Android', 'Windows', 'macOS'];
+      document.getElementById('appsPlatformFilter').innerHTML = platforms.map((p) => `
+        <button type="button" class="admin-tab-btn ${ui.appsPlatform === p ? 'active' : ''}" onclick="setAppsPlatform('${p}')">
+          ${p === 'All' ? 'Все' : p}
+        </button>`).join('');
+
+      const user = getCurrentUser();
+      const filtered = state.apps.filter((a) => ui.appsPlatform === 'All' || a.platform === 'All' || a.platform === ui.appsPlatform);
+      document.getElementById('appsSheetList').innerHTML = filtered.length ? filtered.map((a) => `
+        <div class="inner-box" style="padding:13px;display:flex;flex-direction:column;gap:9px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:6px;">
+                ${esc(a.name)}
+                ${a.recommended ? `<span class="accent-pill" style="font-size:10px;padding:2px 7px;">Рекомендуем</span>` : ''}
+              </div>
+              <div style="font-size:11.5px;color:#8B92A3;margin-top:2px;">${esc(a.platform)} · ${esc(a.desc)}</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="adm-btn primary" onclick="triggerImportLink('${esc(a.deepLink + user.subLink)}', '${esc(a.name)}')">⚡ Подключить</button>
+            <button type="button" class="adm-btn" onclick="openExternal('${esc(a.url)}')">⬇ Скачать</button>
+          </div>
+        </div>`).join('') : `<div style="text-align:center;color:#7D8394;padding:18px;font-size:13px;">Нет приложений для этой платформы</div>`;
+    }
+
+    function triggerImportLink(deepUrl, appName) {
+      copyText(deepUrl, `Ссылка импорта для ${appName} скопирована`);
+      if (isTelegram && typeof tg.openLink === 'function') {
+        try { tg.openLink(deepUrl); } catch (e) {}
+      }
+    }
+
+    function openExternal(url) {
+      if (isTelegram && typeof tg.openLink === 'function') tg.openLink(url);
+      else window.open(url, '_blank', 'noopener');
+    }
+
+    function openNodesSheet() {
+      document.getElementById('nodesSheetList').innerHTML = state.nodes.map((n) => {
+        const col = n.status === 'online' ? '#30D158' : (n.status === 'busy' ? '#FF9500' : '#EF4444');
+        const lbl = n.status === 'online' ? 'Онлайн' : (n.status === 'busy' ? 'Нагрузка' : 'Оффлайн');
+        return `
+          <div class="inner-box" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:20px;">${esc(n.flag)}</span>
+              <div>
+                <div style="font-size:13.5px;font-weight:700;">${esc(n.name)}</div>
+                <div class="tabular" style="font-size:11.5px;color:#8B92A3;">Пинг ${n.ping} ms · Нагрузка ${n.load}%</div>
+              </div>
+            </div>
+            <span style="font-size:11.5px;font-weight:700;color:${col};">● ${lbl}</span>
+          </div>`;
+      }).join('');
+      openSheet('nodesSheet');
+    }
+
+    function pickTopup(amt) {
+      ui.topupAmt = amt;
+      document.querySelectorAll('.topup-chip').forEach((b) => {
+        const active = Number(b.dataset.amt) === amt;
+        b.style.background = active ? '#FFFFFF' : '#181C26';
+        b.style.color = active ? '#08090C' : '#F8FAFC';
+      });
+      document.getElementById('topupConfirmBtn').textContent = `Пополнить на ${fmtRub(amt)}`;
+    }
+
+    function confirmTopup() {
+      const user = getCurrentUser();
+      user.balance += ui.topupAmt;
+      user.history.unshift({ title: 'Пополнение баланса', date: 'Только что', amount: `+${fmtRub(ui.topupAmt)}`, pos: true });
+      closeSheet('topupSheet');
+      saveState();
+      showToast(`Баланс пополнен на ${fmtRub(ui.topupAmt)}`);
+    }
+
+    function openHistorySheet() {
+      const user = getCurrentUser();
+      document.getElementById('historyList').innerHTML = user.history.length ? user.history.map((h) => `
+        <div class="inner-box" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${esc(h.title)}</div>
+            <div style="font-size:11.5px;color:#8B92A3;margin-top:2px;">${esc(h.date)}</div>
+          </div>
+          <span class="tabular" style="font-size:13.5px;font-weight:700;color:${h.pos ? '#30D158' : '#F8FAFC'};">${esc(h.amount)}</span>
+        </div>`).join('') : `<div style="text-align:center;color:#7D8394;padding:18px;font-size:13px;">История операций пуста</div>`;
+      openSheet('historySheet');
+    }
+
+    function copySubLink() {
+      const user = getCurrentUser();
+      copyText(user.subLink, 'Ссылка подписки скопирована');
+    }
+
+    /* -----------------------------------------------------------------------
+       10. SUPPORT CHAT & DYNAMIC ADMIN-DRIVEN FAQ REPLIES
+       ----------------------------------------------------------------------- */
+    function renderFaqChips() {
+      document.getElementById('faqChipsRow').innerHTML = state.faqs.map((f) => `
+        <button type="button" class="chip-btn" onclick="triggerFaq('${esc(f.id)}')">${esc(f.emoji)} ${esc(f.title)}</button>`).join('');
+    }
+
+    function triggerFaq(id) {
+      const faq = state.faqs.find((f) => f.id === id);
+      if (!faq) return;
+      sendChat(`${faq.emoji} ${faq.title}`, faq.answer);
+    }
+
+    function syncSendBtn() {
+      const val = document.getElementById('chatInput').value.trim();
+      const btn = document.getElementById('chatSendBtn');
+      if (val) { btn.style.background = 'var(--send-bg)'; btn.style.color = 'var(--send-text)'; }
+      else { btn.style.background = 'var(--bg-card)'; btn.style.color = '#8A90A0'; }
+    }
+
+    function submitChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      syncSendBtn();
+      sendChat(txt);
+    }
+
+    function matchFaqAnswer(text) {
+      const low = text.toLowerCase();
+      for (const f of state.faqs) {
+        if (low.includes(f.title.toLowerCase())) return f.answer;
+        const kws = (f.keywords || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+        if (kws.some((k) => low.includes(k))) return f.answer;
+      }
+      return state.support.fallback;
+    }
+
+    function sendChat(text, explicitReply) {
+      haptic('light');
+      const empty = document.getElementById('chatEmpty');
+      const feed = document.getElementById('chatFeed');
+      const area = document.getElementById('chatArea');
+
+      if (!ui.chatStarted) {
+        ui.chatStarted = true;
+        empty.style.display = 'none';
+        feed.style.display = 'flex';
+      }
+
+      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      const uDiv = document.createElement('div');
+      uDiv.style.cssText = 'display:flex;justify-content:flex-end;';
+      uDiv.innerHTML = `<div style="max-width:82%;padding:10px 13px;border-radius:18px 18px 5px 18px;background:var(--user-bubble);color:var(--user-text);font-size:13px;font-weight:500;">${esc(text)}<div class="tabular" style="font-size:10px;opacity:0.7;text-align:right;margin-top:4px;">${time}</div></div>`;
+      feed.appendChild(uDiv);
+
+      const typingDiv = document.createElement('div');
+      typingDiv.style.cssText = 'display:flex;justify-content:flex-start;';
+      typingDiv.innerHTML = `<div style="padding:9px 13px;border-radius:16px;background:#151821;font-size:12px;color:#8B92A3;">Печатает...</div>`;
+      feed.appendChild(typingDiv);
+      area.scrollTop = area.scrollHeight;
+
+      const replyText = explicitReply || matchFaqAnswer(text);
+      setTimeout(() => {
+        typingDiv.remove();
+        const bDiv = document.createElement('div');
+        bDiv.style.cssText = 'display:flex;justify-content:flex-start;';
+        bDiv.innerHTML = `<div style="max-width:85%;padding:10px 13px;border-radius:18px 18px 18px 5px;background:#151821;border:1px solid rgba(255,255,255,0.08);font-size:13px;line-height:1.45;color:#E6E9F2;white-space:pre-wrap;"><div style="font-size:11px;font-weight:700;color:#8B92A3;margin-bottom:3px;">${esc(state.support.handle)}</div>${esc(replyText)}<div class="tabular" style="font-size:10px;color:#666C7C;text-align:right;margin-top:4px;">${time}</div></div>`;
+        feed.appendChild(bDiv);
+        area.scrollTop = area.scrollHeight;
+      }, 500);
+    }
+
+    function clearChat() {
+      ui.chatStarted = false;
+      document.getElementById('chatFeed').innerHTML = '';
+      document.getElementById('chatFeed').style.display = 'none';
+      document.getElementById('chatEmpty').style.display = 'flex';
+    }
+
+    /* -----------------------------------------------------------------------
+       11. OVERLAYS, LEGAL, CLIPBOARD & TOAST
+       ----------------------------------------------------------------------- */
+    function openBlurMenu() { haptic('light'); document.getElementById('blurMenu').classList.add('open'); }
+    function closeBlurMenu() { document.getElementById('blurMenu').classList.remove('open'); }
+    function openSheet(id) { haptic('light'); document.getElementById(id).classList.add('open'); }
+    function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openLegal(key) {
+      document.getElementById('legalTitle').textContent = key === 'privacy' ? 'Политика конфиденциальности' : 'Пользовательское соглашение';
+      document.getElementById('legalBody').textContent = key === 'privacy' ? state.legal.privacy : state.legal.terms;
+      openSheet('legalSheet');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function copyText(text, msg) {
+      haptic('light');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      showToast(msg || 'Скопировано');
+    }
+
+    /* -----------------------------------------------------------------------
+       12. ID-GATED ADMIN PANEL (8 SECTIONS, LIVE CRUD)
+       ----------------------------------------------------------------------- */
+    function openAdminPanel() {
+      if (!isCurrentUserAdmin()) {
+        showToast('Доступ запрещён');
+        return;
+      }
+      haptic('medium');
+      document.getElementById('adminOverlay').classList.add('open');
+      renderAdminTab();
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('adminOverlay').classList.remove('open');
+    }
+
+    function switchAdminTab(tab) {
+      haptic('light');
+      ui.adminTab = tab;
+      ui.confirmResetPending = false;
+      document.querySelectorAll('#adminNav .admin-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.atab === tab));
+      renderAdminTab();
+    }
+
+    function renderAdminTab() {
+      const body = document.getElementById('adminBody');
+      if (ui.adminTab === 'overview') return renderAdminOverview(body);
+      if (ui.adminTab === 'users') return renderAdminUsers(body);
+      if (ui.adminTab === 'tariffs') return renderAdminTariffs(body);
+      if (ui.adminTab === 'apps') return renderAdminApps(body);
+      if (ui.adminTab === 'faq') return renderAdminFaq(body);
+      if (ui.adminTab === 'legal') return renderAdminLegal(body);
+      if (ui.adminTab === 'promo') return renderAdminPromo(body);
+      if (ui.adminTab === 'backup') return renderAdminBackup(body);
+    }
+
+    // --- 12.1 OVERVIEW & ADMIN IDs ---
+    function renderAdminOverview(body) {
+      const activeSubs = state.users.filter((u) => u.daysLeft > 0 && u.status === 'active').length;
+      const totalBal = state.users.reduce((acc, u) => acc + (Number(u.balance) || 0), 0);
+      const onlineNodes = state.nodes.filter((n) => n.status === 'online').length;
+
+      body.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-lbl">Всего юзеров</div><div class="kpi-val tabular">${state.users.length}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Активных подписок</div><div class="kpi-val tabular">${activeSubs}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Балансы юзеров</div><div class="kpi-val tabular">${fmtRub(totalBal)}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Онлайн-ноды</div><div class="kpi-val tabular">${onlineNodes}/${state.nodes.length}</div></div>
+        </div>
+
+        <div class="adm-card">
+          <div class="switch-row">
+            <div>
+              <div class="adm-title">Режим техработ</div>
+              <div style="font-size:11.5px;color:#8B92A3;">Блокирует вход обычным пользователям</div>
+            </div>
+            <button type="button" class="toggle-pill ${state.maintenance.enabled ? 'on' : ''}" onclick="state.maintenance.enabled=!state.maintenance.enabled; saveState();"></button>
+          </div>
+          <textarea class="adm-textarea" style="min-height:58px;" onchange="state.maintenance.message=this.value; saveState();">${esc(state.maintenance.message)}</textarea>
+        </div>
+
+        <div class="adm-card">
+          <div class="switch-row">
+            <div>
+              <div class="adm-title">Промо-баннер на главной</div>
+              <div style="font-size:11.5px;color:#8B92A3;">Виден всем пользователям под шапкой</div>
+            </div>
+            <button type="button" class="toggle-pill ${state.banner.enabled ? 'on' : ''}" onclick="state.banner.enabled=!state.banner.enabled; saveState();"></button>
+          </div>
+          <input class="adm-input" value="${esc(state.banner.text)}" onchange="state.banner.text=this.value; saveState();" placeholder="Текст баннера" />
+          <select class="adm-select" onchange="state.banner.style=this.value; saveState();">
+            <option value="promo" ${state.banner.style==='promo'?'selected':''}>Стиль: Промо (Акцент)</option>
+            <option value="info" ${state.banner.style==='info'?'selected':''}>Стиль: Инфо (Синий)</option>
+            <option value="warning" ${state.banner.style==='warning'?'selected':''}>Стиль: Важно (Красный)</option>
+          </select>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-title">🔐 Доступ по Telegram ID</div>
+          <div style="font-size:11.5px;color:#8B92A3;line-height:1.45;">
+            Главный ID <strong>${PRIMARY_ADMIN_ID}</strong> защищён от удаления. Добавляйте дополнительные ID администраторов:
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${state.adminIds.map((id) => `
+              <span class="accent-pill tabular" style="gap:7px;">
+                ${esc(id)}
+                ${String(id) !== PRIMARY_ADMIN_ID ? `<button type="button" onclick="removeAdminId('${esc(id)}')" style="color:#FCA5A5;font-weight:800;">✕</button>` : '<span style="font-size:10px;opacity:0.75;">★</span>'}
+              </span>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="newAdminIdInp" type="number" class="adm-input" placeholder="Например: 512345678" />
+            <button type="button" class="adm-btn primary" onclick="addAdminId()">Добавить</button>
+          </div>
+        </div>`;
+    }
+
+    function addAdminId() {
+      const val = document.getElementById('newAdminIdInp').value.trim();
+      if (!val || !/^\d+$/.test(val)) return showToast('Введите корректный числовой Telegram ID');
+      if (!state.adminIds.includes(val)) {
+        state.adminIds.push(val);
+        saveState();
+        showToast(`ID ${val} добавлен в админы`);
+      }
+    }
+
+    function removeAdminId(id) {
+      if (String(id) === PRIMARY_ADMIN_ID) return showToast('Главный ID владельца нельзя удалить');
+      state.adminIds = state.adminIds.filter((x) => String(x) !== String(id));
+      saveState();
+      showToast(`ID ${id} удалён`);
+    }
+
+    // --- 12.2 SUBSCRIPTIONS & USERS ---
+    function renderAdminUsers(body) {
+      const q = ui.userSearch.toLowerCase();
+      const filtered = state.users.filter((u) => String(u.id).includes(q) || (u.username || '').toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q));
+
+      body.innerHTML = `
+        <div style="display:flex;gap:8px;">
+          <input class="adm-input" value="${esc(ui.userSearch)}" oninput="ui.userSearch=this.value; renderAdminTab();" placeholder="Поиск по ID или @username..." />
+          <button type="button" class="adm-btn primary" style="white-space:nowrap;" onclick="ui.showNewSubForm=!ui.showNewSubForm; renderAdminTab();">+ Выдать</button>
+        </div>
+
+        ${ui.showNewSubForm ? `
+          <div class="adm-card" style="border-color:var(--accent-border);">
+            <div class="adm-title">Выдать / Добавить подписку</div>
+            <div class="adm-row">
+              <div><label class="adm-label">Telegram ID</label><input id="nsId" type="number" class="adm-input" placeholder="123456789" /></div>
+              <div><label class="adm-label">@username</label><input id="nsUser" class="adm-input" placeholder="username" /></div>
+            </div>
+            <div class="adm-row">
+              <div><label class="adm-label">Дней подписки</label><input id="nsDays" type="number" class="adm-input" value="30" /></div>
+              <div><label class="adm-label">Лимит устройств</label><input id="nsDevs" type="number" class="adm-input" value="2" /></div>
+            </div>
+            <div><label class="adm-label">Баланс (₽)</label><input id="nsBal" type="number" class="adm-input" value="0" /></div>
+            <button type="button" class="adm-btn primary" onclick="adminCreateOrGrantSub()">Сохранить и выдать VLESS</button>
+          </div>` : ''}
+
+        ${filtered.map((u) => {
+          const open = String(ui.expandedUserId) === String(u.id);
+          return `
+            <div class="adm-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="ui.expandedUserId=${open ? 'null' : `'${esc(u.id)}'`}; renderAdminTab();">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">${esc(u.name)} <span style="color:#8B92A3;font-weight:500;">@${esc(u.username)}</span></div>
+                  <div class="tabular" style="font-size:11.5px;color:#8B92A3;margin-top:2px;">ID: ${esc(u.id)} · ${u.daysLeft} дн. · ${fmtRub(u.balance)} · ${u.deviceLimit} устр.</div>
+                </div>
+                <span class="accent-pill" style="font-size:10.5px;">${u.status === 'banned' ? 'БАН' : 'Активен'}</span>
+              </div>
+
+              ${open ? `
+                <div style="border-top:1px solid rgba(255,255,255,0.07);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                    <button type="button" class="adm-btn primary" onclick="adminAddDays('${esc(u.id)}', 30)">+30 дней</button>
+                    <button type="button" class="adm-btn" onclick="adminAddDays('${esc(u.id)}', 90)">+90 дней</button>
+                    <button type="button" class="adm-btn" onclick="adminAddBal('${esc(u.id)}', 500)">+500 ₽</button>
+                  </div>
+                  <div class="adm-row">
+                    <div>
+                      <label class="adm-label">Дней осталось</label>
+                      <input type="number" class="adm-input" value="${u.daysLeft}" onchange="adminSetUserField('${esc(u.id)}', 'daysLeft', Math.max(0, Number(this.value)))" />
+                    </div>
+                    <div>
+                      <label class="adm-label">Активна до</label>
+                      <input class="adm-input" value="${esc(u.activeUntil)}" onchange="adminSetUserField('${esc(u.id)}', 'activeUntil', this.value)" />
+                    </div>
+                  </div>
+                  <div class="adm-row">
+                    <div>
+                      <label class="adm-label">Лимит устройств</label>
+                      <input type="number" class="adm-input" value="${u.deviceLimit}" onchange="adminSetUserField('${esc(u.id)}', 'deviceLimit', Math.max(1, Number(this.value)))" />
+                    </div>
+                    <div>
+                      <label class="adm-label">Баланс (₽)</label>
+                      <input type="number" class="adm-input" value="${u.balance}" onchange="adminSetUserField('${esc(u.id)}', 'balance', Math.max(0, Number(this.value)))" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="adm-label">Ссылка подписки (VLESS)</label>
+                    <input class="adm-input" value="${esc(u.subLink)}" onchange="adminSetUserField('${esc(u.id)}', 'subLink', this.value)" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <button type="button" class="adm-btn" onclick="adminRegenLink('${esc(u.id)}')">🔄 Новая VLESS</button>
+                    <button type="button" class="adm-btn danger" onclick="adminToggleBan('${esc(u.id)}')">${u.status==='banned' ? 'Разбанить' : 'Забанить'}</button>
+                  </div>
+                </div>` : ''}
+            </div>`;
+        }).join('')}`;
+    }
+
+    function adminCreateOrGrantSub() {
+      const id = document.getElementById('nsId').value.trim();
+      if (!id || !/^\d+$/.test(id)) return showToast('Укажите числовой Telegram ID');
+      const uname = document.getElementById('nsUser').value.trim().replace(/^@/, '') || ('user_' + id);
+      const days = Math.max(0, Number(document.getElementById('nsDays').value) || 30);
+      const devs = Math.max(1, Number(document.getElementById('nsDevs').value) || 1);
+      const bal = Math.max(0, Number(document.getElementById('nsBal').value) || 0);
+
+      let u = state.users.find((x) => String(x.id) === id);
+      if (u) {
+        u.daysLeft += days;
+        u.deviceLimit = devs;
+        u.balance += bal;
+        u.status = 'active';
+      } else {
+        state.users.unshift({
+          id, name: uname, username: uname, daysLeft: days, activeUntil: 'скоро обновится',
+          balance: bal, deviceLimit: devs, status: 'active',
+          subLink: `https://sub.nodevpn.site/u${id}_${Math.random().toString(36).slice(2, 6)}`,
+          devices: [], history: [{ title: 'Выдано админом', date: 'Только что', amount: `+${days} дн.`, pos: true }]
+        });
+      }
+      ui.showNewSubForm = false;
+      ui.expandedUserId = id;
+      saveState();
+      showToast(`Подписка для ID ${id} сохранена`);
+    }
+
+    function adminAddDays(id, d) {
+      const u = state.users.find((x) => String(x.id) === String(id));
+      if (u) { u.daysLeft += d; saveState(); showToast(`+${d} дней для @${u.username}`); }
+    }
+    function adminAddBal(id, a) {
+      const u = state.users.find((x) => String(x.id) === String(id));
+      if (u) { u.balance += a; saveState(); showToast(`+${a} ₽ для @${u.username}`); }
+    }
+    function adminSetUserField(id, key, val) {
+      const u = state.users.find((x) => String(x.id) === String(id));
+      if (u) { u[key] = val; saveState(); }
+    }
+    function adminRegenLink(id) {
+      const u = state.users.find((x) => String(x.id) === String(id));
+      if (u) {
+        u.subLink = `https://sub.nodevpn.site/u${id}_${Math.random().toString(36).slice(2, 7)}`;
+        saveState();
+        showToast('Новая VLESS-ссылка сгенерирована');
+      }
+    }
+    function adminToggleBan(id) {
+      const u = state.users.find((x) => String(x.id) === String(id));
+      if (u) { u.status = u.status === 'banned' ? 'active' : 'banned'; saveState(); }
+    }
+
+    // --- 12.3 TARIFFS EDITOR ---
+    function renderAdminTariffs(body) {
+      body.innerHTML = `
+        <div class="adm-card">
+          <div class="adm-title">Базовые цены (1 устройство, ∞ Безлимит)</div>
+          <div class="adm-row">
+            <div><label class="adm-label">1 мес (₽)</label><input type="number" class="adm-input" value="${state.pricing.p1}" onchange="state.pricing.p1=Number(this.value); saveState();" /></div>
+            <div><label class="adm-label">3 мес (₽)</label><input type="number" class="adm-input" value="${state.pricing.p3}" onchange="state.pricing.p3=Number(this.value); saveState();" /></div>
+          </div>
+          <div class="adm-row">
+            <div><label class="adm-label">6 мес (₽)</label><input type="number" class="adm-input" value="${state.pricing.p6}" onchange="state.pricing.p6=Number(this.value); saveState();" /></div>
+            <div><label class="adm-label">Доп. устройство (₽)</label><input type="number" class="adm-input" value="${state.pricing.extraDevice}" onchange="state.pricing.extraDevice=Number(this.value); saveState();" /></div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:14px;">Карточки тарифов</strong>
+          <button type="button" class="adm-btn primary" onclick="adminAddTariff()">+ Добавить тариф</button>
+        </div>
+
+        ${state.tariffs.map((t, i) => `
+          <div class="adm-card">
+            <div class="adm-row">
+              <div><label class="adm-label">Название</label><input class="adm-input" value="${esc(t.name)}" onchange="state.tariffs[${i}].name=this.value; saveState();" /></div>
+              <div><label class="adm-label">Бейдж</label><input class="adm-input" value="${esc(t.badge)}" onchange="state.tariffs[${i}].badge=this.value; saveState();" placeholder="Хит / -17%" /></div>
+            </div>
+            <div class="adm-row">
+              <div><label class="adm-label">Устройств</label><input type="number" class="adm-input" value="${t.devices}" onchange="state.tariffs[${i}].devices=Math.max(1,Number(this.value)); saveState();" /></div>
+              <div><label class="adm-label">Описание</label><input class="adm-input" value="${esc(t.desc)}" onchange="state.tariffs[${i}].desc=this.value; saveState();" /></div>
+            </div>
+            <div class="switch-row">
+              <span style="font-size:12px;color:#8B92A3;">Показывать в приложении</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="toggle-pill ${t.active?'on':''}" onclick="state.tariffs[${i}].active=!state.tariffs[${i}].active; saveState();"></button>
+                <button type="button" class="adm-btn danger" style="height:28px;padding:0 9px;" onclick="state.tariffs.splice(${i},1); saveState();">Удалить</button>
+              </div>
+            </div>
+          </div>`).join('')}`;
+    }
+
+    function adminAddTariff() {
+      state.tariffs.push({ id: 't' + Date.now(), name: 'NEW', badge: 'Топ', devices: 3, desc: 'Новый тариф', lte: true, active: true });
+      saveState();
+      showToast('Тариф добавлен');
+    }
+
+    // --- 12.4 DOWNLOADABLE APPS EDITOR ---
+    function renderAdminApps(body) {
+      body.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:14px;">Приложения (${state.apps.length})</strong>
+          <button type="button" class="adm-btn primary" onclick="adminAddApp()">+ Добавить</button>
+        </div>
+        ${state.apps.map((a, i) => `
+          <div class="adm-card">
+            <div class="adm-row">
+              <div><label class="adm-label">Название</label><input class="adm-input" value="${esc(a.name)}" onchange="state.apps[${i}].name=this.value; saveState();" /></div>
+              <div>
+                <label class="adm-label">Платформа</label>
+                <select class="adm-select" onchange="state.apps[${i}].platform=this.value; saveState();">
+                  ${['All','iOS','Android','Windows','macOS'].map((p) => `<option value="${p}" ${a.platform===p?'selected':''}>${p}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div><label class="adm-label">Ссылка на скачивание</label><input class="adm-input" value="${esc(a.url)}" onchange="state.apps[${i}].url=this.value; saveState();" /></div>
+            <div><label class="adm-label">Схема автоимпорта (Deep-link)</label><input class="adm-input" value="${esc(a.deepLink)}" onchange="state.apps[${i}].deepLink=this.value; saveState();" /></div>
+            <div><label class="adm-label">Краткое описание</label><input class="adm-input" value="${esc(a.desc)}" onchange="state.apps[${i}].desc=this.value; saveState();" /></div>
+            <div class="switch-row">
+              <span style="font-size:12px;color:#8B92A3;">Бейдж «Рекомендуем»</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="toggle-pill ${a.recommended?'on':''}" onclick="state.apps[${i}].recommended=!state.apps[${i}].recommended; saveState();"></button>
+                <button type="button" class="adm-btn danger" style="height:28px;padding:0 9px;" onclick="state.apps.splice(${i},1); saveState();">Удалить</button>
+              </div>
+            </div>
+          </div>`).join('')}`;
+    }
+
+    function adminAddApp() {
+      state.apps.push({ id: 'a' + Date.now(), name: 'Новый клиент', platform: 'All', url: 'https://', deepLink: 'v2ray://', desc: 'Описание клиента', recommended: false });
+      saveState();
+      showToast('Приложение добавлено');
+    }
+
+    // --- 12.5 SUPPORT & FAQ EDITOR ---
+    function renderAdminFaq(body) {
+      body.innerHTML = `
+        <div class="adm-card">
+          <div class="adm-title">Настройки чата поддержки</div>
+          <div class="adm-row">
+            <div><label class="adm-label">Telegram поддержки</label><input class="adm-input" value="${esc(state.support.handle)}" onchange="state.support.handle=this.value; saveState();" /></div>
+            <div><label class="adm-label">Время ответа</label><input class="adm-input" value="${esc(state.support.avgTime)}" onchange="state.support.avgTime=this.value; saveState();" /></div>
+          </div>
+          <div class="switch-row">
+            <span style="font-size:12.5px;">Поддержка онлайн</span>
+            <button type="button" class="toggle-pill ${state.support.online?'on':''}" onclick="state.support.online=!state.support.online; saveState();"></button>
+          </div>
+          <div><label class="adm-label">Приветствие в чате</label><textarea class="adm-textarea" style="min-height:54px;" onchange="state.support.welcome=this.value; saveState();">${esc(state.support.welcome)}</textarea></div>
+          <div><label class="adm-label">Автоответ (если вопрос не найден в FAQ)</label><textarea class="adm-textarea" style="min-height:54px;" onchange="state.support.fallback=this.value; saveState();">${esc(state.support.fallback)}</textarea></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:14px;">Быстрые чипсы и ответы FAQ (${state.faqs.length})</strong>
+          <button type="button" class="adm-btn primary" onclick="adminAddFaq()">+ Добавить FAQ</button>
+        </div>
+
+        ${state.faqs.map((f, i) => `
+          <div class="adm-card">
+            <div style="display:grid;grid-template-columns:64px 1fr;gap:8px;">
+              <div><label class="adm-label">Эмодзи</label><input class="adm-input" value="${esc(f.emoji)}" onchange="state.faqs[${i}].emoji=this.value; saveState();" /></div>
+              <div><label class="adm-label">Кнопка вопроса</label><input class="adm-input" value="${esc(f.title)}" onchange="state.faqs[${i}].title=this.value; saveState();" /></div>
+            </div>
+            <div><label class="adm-label">Ключевые слова (через запятую)</label><input class="adm-input" value="${esc(f.keywords)}" onchange="state.faqs[${i}].keywords=this.value; saveState();" /></div>
+            <div><label class="adm-label">Автоответ поддержки</label><textarea class="adm-textarea" onchange="state.faqs[${i}].answer=this.value; saveState();">${esc(f.answer)}</textarea></div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" class="adm-btn danger" style="height:28px;padding:0 10px;" onclick="state.faqs.splice(${i},1); saveState();">Удалить вопрос</button>
+            </div>
+          </div>`).join('')}`;
+    }
+
+    function adminAddFaq() {
+      state.faqs.push({ id: 'f' + Date.now(), emoji: '💬', title: 'Новый вопрос', keywords: 'вопрос', answer: 'Текст ответа поддержки...' });
+      saveState();
+      showToast('Вопрос FAQ добавлен');
+    }
+
+    // --- 12.6 LEGAL & BRAND EDITOR ---
+    function renderAdminLegal(body) {
+      body.innerHTML = `
+        <div class="adm-card">
+          <div class="adm-title">Бренд, заставка и контакты</div>
+          <div class="adm-row">
+            <div><label class="adm-label">Название бренда</label><input class="adm-input" value="${esc(state.brand.appName)}" onchange="state.brand.appName=this.value; saveState();" /></div>
+            <div><label class="adm-label">Текст на 3D-заставке</label><input class="adm-input" value="${esc(state.brand.splashText)}" onchange="state.brand.splashText=this.value; saveState();" /></div>
+          </div>
+          <div class="adm-row">
+            <div><label class="adm-label">Статус загрузки</label><input class="adm-input" value="${esc(state.brand.splashSub)}" onchange="state.brand.splashSub=this.value; saveState();" /></div>
+            <div><label class="adm-label">Бонус за друга (₽)</label><input type="number" class="adm-input" value="${state.brand.refBonus}" onchange="state.brand.refBonus=Number(this.value); saveState();" /></div>
+          </div>
+          <div><label class="adm-label">@username поддержки</label><input class="adm-input" value="${esc(state.support.handle)}" onchange="state.support.handle=this.value; saveState();" /></div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-title">📄 Политика конфиденциальности</div>
+          <textarea class="adm-textarea" style="min-height:130px;" onchange="state.legal.privacy=this.value; saveState();">${esc(state.legal.privacy)}</textarea>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-title">📜 Пользовательское соглашение</div>
+          <textarea class="adm-textarea" style="min-height:130px;" onchange="state.legal.terms=this.value; saveState();">${esc(state.legal.terms)}</textarea>
+        </div>`;
+    }
+
+    // --- 12.7 PROMOCODES & SERVERS ---
+    function renderAdminPromo(body) {
+      body.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:14px;">Промокоды (${state.promocodes.length})</strong>
+          <button type="button" class="adm-btn primary" onclick="adminAddPromo()">+ Промокод</button>
+        </div>
+        ${state.promocodes.map((p, i) => `
+          <div class="adm-card">
+            <div class="adm-row">
+              <div><label class="adm-label">Код</label><input class="adm-input" style="text-transform:uppercase;" value="${esc(p.code)}" onchange="state.promocodes[${i}].code=this.value.toUpperCase(); saveState();" /></div>
+              <div>
+                <label class="adm-label">Тип скидки</label>
+                <select class="adm-select" onchange="state.promocodes[${i}].type=this.value; saveState();">
+                  <option value="percent" ${p.type==='percent'?'selected':''}>Процент (%)</option>
+                  <option value="rub" ${p.type==='rub'?'selected':''}>Рубли (₽)</option>
+                  <option value="days" ${p.type==='days'?'selected':''}>Бонус (дней)</option>
+                </select>
+              </div>
+            </div>
+            <div class="adm-row">
+              <div><label class="adm-label">Значение</label><input type="number" class="adm-input" value="${p.value}" onchange="state.promocodes[${i}].value=Number(this.value); saveState();" /></div>
+              <div><label class="adm-label">Лимит (исп. ${p.used})</label><input type="number" class="adm-input" value="${p.limit}" onchange="state.promocodes[${i}].limit=Number(this.value); saveState();" /></div>
+            </div>
+            <div class="switch-row">
+              <span style="font-size:12px;color:#8B92A3;">Активен</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="toggle-pill ${p.active?'on':''}" onclick="state.promocodes[${i}].active=!state.promocodes[${i}].active; saveState();"></button>
+                <button type="button" class="adm-btn danger" style="height:28px;padding:0 9px;" onclick="state.promocodes.splice(${i},1); saveState();">Удалить</button>
+              </div>
+            </div>
+          </div>`).join('')}
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+          <strong style="font-size:14px;">Серверы / Ноды (${state.nodes.length})</strong>
+          <button type="button" class="adm-btn primary" onclick="adminAddNode()">+ Сервер</button>
+        </div>
+        ${state.nodes.map((n, i) => `
+          <div class="adm-card">
+            <div style="display:grid;grid-template-columns:60px 1fr;gap:8px;">
+              <div><label class="adm-label">Флаг</label><input class="adm-input" value="${esc(n.flag)}" onchange="state.nodes[${i}].flag=this.value; saveState();" /></div>
+              <div><label class="adm-label">Локация</label><input class="adm-input" value="${esc(n.name)}" onchange="state.nodes[${i}].name=this.value; saveState();" /></div>
+            </div>
+            <div class="adm-row">
+              <div><label class="adm-label">Пинг (ms)</label><input type="number" class="adm-input" value="${n.ping}" onchange="state.nodes[${i}].ping=Number(this.value); saveState();" /></div>
+              <div>
+                <label class="adm-label">Статус</label>
+                <select class="adm-select" onchange="state.nodes[${i}].status=this.value; saveState();">
+                  <option value="online" ${n.status==='online'?'selected':''}>Онлайн</option>
+                  <option value="busy" ${n.status==='busy'?'selected':''}>Нагрузка</option>
+                  <option value="offline" ${n.status==='offline'?'selected':''}>Оффлайн</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" class="adm-btn danger" style="height:28px;padding:0 9px;" onclick="state.nodes.splice(${i},1); saveState();">Удалить</button>
+            </div>
+          </div>`).join('')}`;
+    }
+
+    function adminAddPromo() {
+      state.promocodes.unshift({ id: 'pr' + Date.now(), code: 'NEW10', type: 'percent', value: 10, limit: 100, used: 0, active: true });
+      saveState();
+      showToast('Промокод добавлен');
+    }
+    function adminAddNode() {
+      state.nodes.push({ id: 'n' + Date.now(), flag: '🇫🇮', name: 'Финляндия · Хельсинки', ping: 21, load: 24, status: 'online' });
+      saveState();
+      showToast('Сервер добавлен');
+    }
+
+    // --- 12.8 BACKUP (JSON EXPORT / IMPORT / RESET) ---
+    function renderAdminBackup(body) {
+      body.innerHTML = `
+        <div class="adm-card">
+          <div class="adm-title">Экспорт конфигурации (JSON)</div>
+          <p style="margin:0;font-size:12px;color:#8B92A3;line-height:1.45;">Скопируйте весь конфиг (тарифы, FAQ, приложения, документы, юзеров) для переноса или резервной копии.</p>
+          <button type="button" class="adm-btn primary" onclick="copyText(JSON.stringify(state, null, 2), 'JSON конфиг скопирован!')">📋 Скопировать JSON</button>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-title">Импорт конфигурации</div>
+          <textarea id="importJsonArea" class="adm-textarea" placeholder="Вставьте сюда JSON конфиг..."></textarea>
+          <button type="button" class="adm-btn" onclick="importStateJson()">Загрузить JSON</button>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-title">Сброс настроек</div>
+          ${ui.confirmResetPending ? `
+            <div style="font-size:12px;color:#FCA5A5;line-height:1.45;">Точно сбросить все изменения к исходному состоянию?</div>
+            <div class="adm-row">
+              <button type="button" class="adm-btn" onclick="ui.confirmResetPending=false; renderAdminTab();">Отмена</button>
+              <button type="button" class="adm-btn danger" onclick="resetToDefaults()">Да, сбросить</button>
+            </div>` : `
+            <button type="button" class="adm-btn danger" onclick="ui.confirmResetPending=true; renderAdminTab();">Сбросить всё к стандарту</button>`}
+        </div>`;
+    }
+
+    function importStateJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById('importJsonArea').value.trim());
+        state = Object.assign(getDefaultState(), parsed);
+        state.adminIds = normalizeAdminIds(state.adminIds);
+        saveState();
+        showToast('Конфиг успешно импортирован!');
+      } catch (e) {
+        showToast('Ошибка: некорректный JSON');
+      }
+    }
+
+    function resetToDefaults() {
+      ui.confirmResetPending = false;
+      state = getDefaultState();
+      saveState();
+      showToast('Настройки сброшены к стандарту');
+    }
+
+    /* -----------------------------------------------------------------------
+       13. BOOTSTRAP & TELEGRAM WEBAPP FULLSCREEN INIT
+       ----------------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isTelegram) {
+        document.body.classList.add('tg-mode');
+        try {
+          tg.ready();
+          tg.expand();
+          tg.disableVerticalSwipes?.();
+          tg.setHeaderColor?.('#07080B');
+          tg.setBackgroundColor?.('#07080B');
+          if (typeof tg.requestFullscreen === 'function') {
+            try {
+              tg.requestFullscreen();
+              fullscreenRequested = true;
+            } catch (e) {}
+          }
+          tg.onEvent?.('safeAreaChanged', updateTelegramSafeAreas);
+          tg.onEvent?.('contentSafeAreaChanged', updateTelegramSafeAreas);
+          tg.onEvent?.('fullscreenChanged', updateTelegramSafeAreas);
+          tg.onEvent?.('viewportChanged', updateTelegramSafeAreas);
+        } catch (e) {}
+      }
+
+      updateTelegramSafeAreas();
+      window.addEventListener('resize', updateTelegramSafeAreas);
+      [80, 250, 600, 1200].forEach((ms) => setTimeout(updateTelegramSafeAreas, ms));
+
+      document.querySelectorAll('.screen:not(.screen-support)').forEach(enableDragScroll);
+      renderAll();
+      replaySplash();
+    });
+  </script>
+</body>
+</html>
